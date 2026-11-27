@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>변형 체스 아케이드</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; background: radial-gradient(circle at top, #34495e, #1a252f); color: #ecf0f1; font-family: 'Malgun Gothic', sans-serif; overflow-x: hidden; }
+
+  .scene { display: none; width: 100%; max-width: 1120px; padding: 14px; flex-direction: column; align-items: center; justify-content: center; animation: fadeIn 0.3s ease-out; }
+  .scene.active { display: flex; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Scene 1: 타이틀 화면 */
+  .title-box { text-align: center; background: rgba(44, 62, 80, 0.92); border: 4px solid #f39c12; border-radius: 20px; padding: 44px 36px; box-shadow: 0 20px 50px rgba(0,0,0,0.6); max-width: 620px; width: 92%; }
+  .title-icons { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+  .title-icons img { width: clamp(42px, 8vw, 60px); height: clamp(42px, 8vw, 60px); object-fit: contain; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.6)); }
+  .title-icons span { font-size: clamp(34px, 7vw, 50px); }
+  .title-box h1 { font-size: clamp(28px, 6vw, 42px); margin: 10px 0; color: #f39c12; text-shadow: 2px 2px 0 #1a252f; }
+  .title-box p { font-size: 15px; color: #bdc3c7; margin-bottom: 30px; line-height: 1.6; word-break: keep-all; }
+  .start-btn { padding: 15px 44px; font-size: 20px; font-weight: bold; color: #1a252f; background: linear-gradient(135deg, #f1c40f, #e67e22); border: none; border-radius: 12px; cursor: pointer; box-shadow: 0 6px 20px rgba(243, 156, 18, 0.4); transition: 0.2s; }
+  .start-btn:hover { transform: scale(1.06); }
+
+  /* Scene 2: 변형 체스 선택 화면 */
+  .select-header { text-align: center; margin-bottom: 20px; }
+  .select-header h2 { font-size: 28px; color: #f39c12; margin: 0 0 6px 0; }
+  .select-header p { color: #bdc3c7; margin: 0; font-size: 14px; }
+  .variant-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; width: 100%; }
+  .variant-card { background: #2c3e50; border: 3px solid #465c71; border-radius: 16px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; transition: 0.2s; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
+  .variant-card:hover { border-color: #f39c12; transform: translateY(-5px); background: #34495e; }
+  .variant-badge { display: inline-block; background: #e67e22; color: #fff; font-size: 11px; font-weight: bold; padding: 4px 10px; border-radius: 20px; margin-bottom: 8px; width: fit-content; }
+  .variant-icon { display: flex; align-items: center; gap: 8px; font-size: 38px; margin: 8px 0; min-height: 54px; }
+  .variant-icon img { width: 52px; height: 52px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)); }
+  .variant-icon .diamond-badge { font-size: 28px; color: #f39c12; }
+  .variant-card h3 { font-size: 21px; margin: 6px 0 10px 0; color: #fff; }
+  .variant-card ul { padding-left: 18px; margin: 0 0 18px 0; color: #bdc3c7; font-size: 13px; line-height: 1.55; }
+  .play-variant-btn { width: 100%; padding: 11px; font-size: 15px; font-weight: bold; background: #2980b9; color: #fff; border: none; border-radius: 8px; cursor: pointer; }
+  .variant-card:hover .play-variant-btn { background: #f39c12; color: #1a252f; }
+
+  /* Scene 3: 인게임 화면 */
+  .top-nav { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 940px; margin-bottom: 8px; gap: 8px; flex-wrap: wrap; }
+  .back-btn, .sound-btn { padding: 7px 13px; font-size: 13.5px; font-weight: bold; background: #34495e; color: #ecf0f1; border: 2px solid #465c71; border-radius: 6px; cursor: pointer; }
+  .back-btn:hover, .sound-btn:hover { border-color: #f39c12; }
+  .current-variant-title { font-size: 18px; font-weight: bold; color: #f39c12; text-align: center; }
+
+  .main-container { display: flex; flex-direction: row; align-items: flex-start; justify-content: center; gap: 24px; flex-wrap: wrap; width: 100%; }
+  .game-section { display: flex; flex-direction: column; align-items: center; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 8px; }
+  .mode-btn { padding: 7px 11px; font-size: 13px; cursor: pointer; background: #34495e; color: #bdc3c7; border: 2px solid #465c71; border-radius: 6px; font-weight: bold; }
+  .mode-btn.active { background: #2980b9; color: #fff; border-color: #3498db; }
+  .diff-select { padding: 7px 9px; font-size: 13px; background: #34495e; color: #fff; border: 2px solid #465c71; border-radius: 6px; font-weight: bold; }
+  .reset-btn { padding: 7px 13px; font-size: 13px; cursor: pointer; background: #e67e22; color: white; border: none; border-radius: 6px; font-weight: bold; }
+
+  .online-panel { display: none; flex-direction: column; align-items: center; gap: 8px; background: #34495e; border: 2px solid #3498db; border-radius: 8px; padding: 10px 14px; margin-bottom: 8px; width: 100%; max-width: 440px; }
+  .online-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; }
+  .online-btn { padding: 6px 11px; font-size: 12.5px; cursor: pointer; background: #27ae60; color: #fff; border: none; border-radius: 5px; font-weight: bold; }
+  .online-btn.join { background: #8e44ad; }
+  .online-btn.copy { background: #2980b9; }
+  .room-input { padding: 6px 9px; font-size: 12.5px; border-radius: 5px; border: 1px solid #7f8c8d; background: #2c3e50; color: #fff; width: 125px; text-transform: uppercase; font-weight: bold; }
+  .online-info { font-size: 12px; color: #f1c40f; font-weight: bold; text-align: center; }
+
+  #status { font-size: 17px; font-weight: bold; margin: 4px 0 10px 0; padding: 9px 20px; background: #34495e; border-radius: 8px; min-width: 300px; text-align: center; border: 1px solid #465c71; }
+
+  /* 반응형 체스판 */
+  :root { --sq-size: min(52px, 10.5vw); --rot-sq-size: min(50px, 7.6vw); }
+  .board-wrapper { width: calc(var(--sq-size) * 8 + 20px); height: calc(var(--sq-size) * 8 + 20px); display: flex; align-items: center; justify-content: center; }
+  .board-wrapper.rotated-wrapper { width: calc(var(--rot-sq-size) * 8 * 1.42); height: calc(var(--rot-sq-size) * 8 * 1.42); }
+  #board { display: grid; grid-template-columns: repeat(8, var(--sq-size)); grid-template-rows: repeat(8, var(--sq-size)); border: 5px solid #1a252f; box-shadow: 0 15px 35px rgba(0,0,0,0.5); }
+  #board.rotated { grid-template-columns: repeat(8, var(--rot-sq-size)); grid-template-rows: repeat(8, var(--rot-sq-size)); transform: rotate(-45deg); }
+  .square { width: var(--sq-size); height: var(--sq-size); display: flex; align-items: center; justify-content: center; position: relative; cursor: pointer; user-select: none; }
+  #board.rotated .square { width: var(--rot-sq-size); height: var(--rot-sq-size); }
+  .light { background: #f0d9b5; }
+  .dark { background: #b58863; }
+  .piece { font-size: calc(var(--sq-size) * 0.68); z-index: 2; display: flex; align-items: center; justify-content: center; width: 86%; height: 86%; }
+  .piece img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+  #board.rotated .piece { font-size: calc(var(--rot-sq-size) * 0.68); transform: rotate(45deg); }
+  .white-piece { color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+  .black-piece { color: #111; text-shadow: 0 0 2px #fff; }
+  .coord { position: absolute; bottom: 2px; left: 3px; font-size: 9.5px; color: rgba(0,0,0,0.55); font-weight: bold; pointer-events: none; }
+  #board.rotated .coord { transform: rotate(45deg); }
+  .selected { background: #f6f669 !important; }
+  .valid-move::after { content: ''; width: 28%; height: 28%; background: rgba(46,204,113,0.85); border-radius: 50%; position: absolute; z-index: 3; }
+  .capture-move { background: rgba(231,76,60,0.75) !important; }
+  .in-check { background: #e74c3c !important; }
+  .hint-from { box-shadow: inset 0 0 0 4px #3498db !important; background: rgba(52, 152, 219, 0.45) !important; }
+  .hint-to { box-shadow: inset 0 0 0 4px #9b59b6 !important; background: rgba(155, 89, 182, 0.45) !important; }
+  .king-knight-badge { position: absolute; top: 1px; right: 2px; font-size: 11px; z-index: 4; pointer-events: none; }
+  #board.rotated .king-knight-badge { transform: rotate(45deg); }
+
+  /* 하단 액션 버튼 */
+  .bottom-controls { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .action-btn { padding: 9px 15px; font-size: 13.5px; cursor: pointer; background: #34495e; color: #ecf0f1; border: 2px solid #465c71; border-radius: 8px; font-weight: bold; transition: 0.2s; }
+  .action-btn:hover:not(:disabled) { border-color: #3498db; background: #2c3e50; }
+  .action-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .rules-toggle-btn { padding: 9px 16px; font-size: 13.5px; cursor: pointer; background: #34495e; color: #f39c12; border: 2px solid #f39c12; border-radius: 8px; font-weight: bold; transition: 0.2s; }
+  .rules-toggle-btn:hover, .rules-toggle-btn.active { background: #f39c12; color: #1a252f; }
+
+  /* 규칙 패널 */
+  .rules-panel { display: none; background: #34495e; border: 3px solid #1a252f; border-radius: 12px; padding: 16px; width: 340px; max-width: 95vw; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
+  .rules-panel.open { display: block; animation: fadeIn 0.2s ease-out; }
+  .rules-panel h2 { margin: 0 0 10px 0; font-size: 16.5px; text-align: center; color: #f39c12; border-bottom: 1px solid #465c71; padding-bottom: 8px; }
+  .rule-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .rule-card { background: #2c3e50; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; align-items: center; border: 1px solid #465c71; }
+  .rule-header { display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 13px; font-weight: bold; margin-bottom: 4px; color: #ecf0f1; }
+  .rule-header img { width: 20px; height: 20px; object-fit: contain; }
+  .mini-board-wrapper { width: 114px; height: 114px; display: flex; align-items: center; justify-content: center; margin: 3px 0; }
+  .mini-board { display: grid; grid-template-columns: repeat(5, 17px); grid-template-rows: repeat(5, 17px); border: 2px solid #1a252f; background: #1a252f; gap: 1px; }
+  .mini-board.rotated { transform: rotate(-45deg); }
+  .mini-sq { width: 17px; height: 17px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; background: #3d566e; }
+  .mini-board.rotated .mini-sq span, .mini-board.rotated .mini-sq img { transform: rotate(45deg); display: inline-block; }
+  .mini-sq.center { background: #f39c12; color: #111; font-size: 13px; }
+  .mini-sq.center img { width: 14px; height: 14px; object-fit: contain; }
+  .mini-sq.move { background: rgba(46, 204, 113, 0.35); color: #2ecc71; }
+  .mini-sq.cap { background: rgba(231, 76, 60, 0.45); color: #ff7675; }
+  .rule-desc { font-size: 10.5px; color: #bdc3c7; text-align: center; line-height: 1.3; word-break: keep-all; }
+  .special-rule-note { margin-top: 10px; padding: 9px; background: #2c3e50; border-radius: 8px; font-size: 11.5px; color: #ecf0f1; line-height: 1.45; border-left: 4px solid #f39c12; }
+
+  /* 승진 선택 모달 */
+  .promo-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.75); z-index: 100; align-items: center; justify-content: center; }
+  .promo-box { background: #34495e; border: 3px solid #f39c12; border-radius: 12px; padding: 20px 26px; text-align: center; }
+  .promo-box h3 { margin: 0 0 14px 0; font-size: 17px; color: #f39c12; }
+  .promo-choices { display: flex; gap: 10px; justify-content: center; }
+  .promo-btn { width: 60px; height: 60px; font-size: 36px; background: #2c3e50; border: 2px solid #465c71; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .promo-btn:hover { background: #f39c12; transform: scale(1.08); }
+</style>
+</head>
+<body>
+
+<!-- Scene 1: 타이틀 -->
+<div id="scene-title" class="scene active">
+  <div class="title-box">
+    <div class="title-icons" id="title-piece-icons">
+      <img src="wK.png" alt="K" onerror="this.outerHTML='<span>♔</span>'">
+      <img src="wQ.png" alt="Q" onerror="this.outerHTML='<span>♕</span>'">
+      <img src="wR.png" alt="R" onerror="this.outerHTML='<span>♖</span>'">
+      <img src="wB.png" alt="B" onerror="this.outerHTML='<span>♗</span>'">
+      <img src="wN.png" alt="N" onerror="this.outerHTML='<span>♘</span>'">
+      <img src="wP.png" alt="P" onerror="this.outerHTML='<span>♙</span>'">
+    </div>
+    <h1>변형 체스 아케이드</h1>
+    <p>기존 체스의 틀을 깬 3가지 독창적인 변형 체스 컬렉션!<br>혼자서 AI와 대결하거나, 친구와 온라인·로컬 대전을 즐겨보세요.</p>
+    <button class="start-btn" onclick="startGameFromTitle()">▶ GAME START</button>
+  </div>
+</div>
+
+<!-- Scene 2: 변형 체스 선택 -->
+<div id="scene-select" class="scene">
+  <div class="select-header">
+    <h2>변형 체스 모드 선택</h2>
+    <p>플레이할 변형 체스 규칙을 선택하세요</p>
+  </div>
+  <div class="variant-grid">
+    <div class="variant-card" onclick="selectVariant('v1')">
+      <div>
+        <span class="variant-badge">VARIANT 01</span>
+        <div class="variant-icon">
+          <span class="diamond-badge">◇</span>
+          <img src="wR.png" alt="Rook" onerror="this.outerHTML='<span>♖</span>'">
+        </div>
+        <h3>피벗 체스</h3>
+        <ul>
+          <li>체스판 전체가 45도 기울어진 마름모 전장</li>
+          <li>룩·비숍의 위치와 직선/대각선 행마가 반전</li>
+          <li>폰은 위쪽 꼭짓점 전진 및 대각선 앞 포획</li>
+        </ul>
+      </div>
+      <button class="play-variant-btn">이 모드로 플레이</button>
+    </div>
+
+    <div class="variant-card" onclick="selectVariant('vA')">
+      <div>
+        <span class="variant-badge">VARIANT 02</span>
+        <div class="variant-icon">
+          <img src="wP.png" alt="Pawn" onerror="this.outerHTML='<span>♙</span>'">
+          <span style="font-size:24px; color:#f39c12;">⇄</span>
+          <img src="wQ.png" alt="Queen" onerror="this.outerHTML='<span>♕</span>'">
+        </div>
+        <h3>컨트라폰 체스</h3>
+        <ul>
+          <li>1행에 폰 8개, 2행에 주요 기물 배치</li>
+          <li>폰이 대각선으로 전진하고 정면 1칸으로 공격</li>
+          <li>폰이 적 기물을 잡으면 해당 기물로 즉시 변신!</li>
+        </ul>
+      </div>
+      <button class="play-variant-btn">이 모드로 플레이</button>
+    </div>
+
+    <div class="variant-card" onclick="selectVariant('vB')">
+      <div>
+        <span class="variant-badge">VARIANT 03</span>
+        <div class="variant-icon">
+          <img src="bN.png" alt="Knight" onerror="this.outerHTML='<span>♞</span>'">
+          <span style="font-size:28px;">👑</span>
+        </div>
+        <h3>킹 올 나이트 체스</h3>
+        <ul>
+          <li>16개의 모든 기물이 나이트('L'자)로만 이동</li>
+          <li>시작 전 내 말 중 하나를 '킹 나이트'로 비밀 지정</li>
+          <li>상대에게 정체를 들키지 않고 적 킹 나이트를 포획!</li>
+        </ul>
+      </div>
+      <button class="play-variant-btn">이 모드로 플레이</button>
+    </div>
+  </div>
+</div>
+
+<!-- Scene 3: 인게임 -->
+<div id="scene-game" class="scene">
+  <div class="top-nav">
+    <button class="back-btn" onclick="backToSelect()">← 모드 선택</button>
+    <div id="current-variant-title" class="current-variant-title">피벗 체스</div>
+    <button id="btn-sound" class="sound-btn" onclick="toggleSound()">🔊 소리 켜짐</button>
+  </div>
+
+  <div class="main-container">
+    <div class="game-section">
+      <div class="controls">
+        <button id="btn-ai" class="mode-btn active" onclick="setGameMode('ai')">🤖 1인 (AI)</button>
+        <button id="btn-online" class="mode-btn" onclick="setGameMode('online')">🌐 온라인 대전</button>
+        <button id="btn-local" class="mode-btn" onclick="setGameMode('local')">👥 2인 (로컬)</button>
+        <select id="ai-diff" class="diff-select" onchange="requestReset()">
+          <option value="1">AI: 쉬움</option>
+          <option value="2" selected>AI: 보통</option>
+          <option value="3">AI: 어려움</option>
+        </select>
+        <button class="reset-btn" onclick="requestReset()">초기화</button>
+      </div>
+
+      <div id="online-panel" class="online-panel">
+        <div class="online-row">
+          <button class="online-btn" onclick="createRoom()">방 만들기 (백)</button>
+          <input id="room-code-input" class="room-input" placeholder="방 코드 입력" maxlength="10">
+          <button class="online-btn join" onclick="joinRoom()">참가 (흑)</button>
+          <button id="copy-code-btn" class="online-btn copy" style="display:none;" onclick="copyRoomCode()">코드 복사</button>
+        </div>
+        <div id="online-info" class="online-info">방을 만들거나 상대방의 방 코드를 입력하세요.</div>
+      </div>
+
+      <div id="status">백(White)의 차례입니다</div>
+      <div id="board-wrapper" class="board-wrapper"><div id="board"></div></div>
+
+      <div class="bottom-controls">
+        <button id="btn-undo" class="action-btn" onclick="undoMove()">↩ 한 수 무르기 (<span id="undo-count">2</span>)</button>
+        <button id="btn-hint" class="action-btn" onclick="showAIHint()">💡 AI 힌트 (<span id="hint-count">2</span>)</button>
+        <button id="btn-rules" class="rules-toggle-btn" onclick="toggleRules()">📜 체스 규칙 보기</button>
+      </div>
+    </div>
+
+    <div id="rules-panel" class="rules-panel">
+      <h2 id="rules-panel-title">기물 이동 규칙</h2>
+      <div class="rule-grid" id="rules-container"></div>
+      <div id="special-rule-note" class="special-rule-note"></div>
+    </div>
+  </div>
+</div>
+
+<div id="promo-modal" class="promo-overlay">
+  <div class="promo-box">
+    <h3>승진할 기물을 선택하세요</h3>
+    <div id="promo-choices" class="promo-choices"></div>
+  </div>
+</div>
+
+<script>
+const SYMBOLS = { w: { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙' }, b: { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' } };
+
+const CUSTOM_SPRITES = {
+  w: { K: 'wK.png', Q: 'wQ.png', R: 'wR.png', B: 'wB.png', N: 'wN.png', P: 'wP.png' },
+  b: { K: 'bK.png', Q: 'bQ.png', R: 'bR.png', B: 'bB.png', N: 'bN.png', P: 'bP.png' }
+};
+
+const PIECE_VALUES = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 20000 };
+
+let currentVariant = 'v1';
+let gameMode = 'ai';
+let board = [], turn = 'w', selectedSq = null, validMoves = [], movedFlags = {}, gameOver = false, aiThinking = false;
+let setupPhase = 'none', secretKings = { w: null, b: null };
+
+let moveHistory = [], undoLeft = 2, hintLeft = 2, hintMove = null;
+let soundEnabled = true, audioCtx = null;
+
+let peer = null, conn = null, myOnlineColor = null, currentRoomCode = '';
+
+const coordToRC = (s) => ({ r: 8 - parseInt(s.slice(1), 10), c: s.charCodeAt(0) - 97 });
+const rcToCoord = (r, c) => String.fromCharCode(97 + c) + (8 - r);
+const inBounds = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+const cloneBoard = (b) => b.map(row => row.map(cell => cell ? { ...cell } : null));
+
+function playSound(type) {
+  if (!soundEnabled) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+
+    if (type === 'move') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(260, now);
+      osc.frequency.exponentialRampToValueAtTime(140, now + 0.09);
+      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+      osc.start(now); osc.stop(now + 0.09);
+    } else if (type === 'capture') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(190, now);
+      osc.frequency.exponentialRampToValueAtTime(75, now + 0.14);
+      gain.gain.setValueAtTime(0.28, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
+      osc.start(now); osc.stop(now + 0.14);
+    } else if (type === 'check') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.setValueAtTime(660, now + 0.08);
+      gain.gain.setValueAtTime(0.25, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+      osc.start(now); osc.stop(now + 0.22);
+    } else if (type === 'win') {
+      osc.type = 'triangle';
+      [523, 659, 784, 1046].forEach((freq, i) => osc.frequency.setValueAtTime(freq, now + i * 0.09));
+      gain.gain.setValueAtTime(0.25, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
+      osc.start(now); osc.stop(now + 0.45);
+    }
+  } catch (e) {}
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  document.getElementById('btn-sound').innerText = soundEnabled ? '🔊 소리 켜짐' : '🔇 소리 꺼짐';
+  if (soundEnabled) playSound('move');
+}
+
+function startGameFromTitle() {
+  playSound('move');
+  showScene('scene-select');
+}
+
+function showScene(id) {
+  document.querySelectorAll('.scene').forEach(el => el.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function selectVariant(v) {
+  playSound('move');
+  currentVariant = v;
+  const titles = {
+    v1: 'VARIANT 01 · 피벗 체스',
+    vA: 'VARIANT 02 · 컨트라폰 체스',
+    vB: 'VARIANT 03 · 킹 올 나이트 체스'
+  };
+  document.getElementById('current-variant-title').innerText = titles[v];
+
+  const bw = document.getElementById('board-wrapper');
+  const bd = document.getElementById('board');
+  if (v === 'v1') { bw.classList.add('rotated-wrapper'); bd.classList.add('rotated'); }
+  else { bw.classList.remove('rotated-wrapper'); bd.classList.remove('rotated'); }
+
+  renderRules();
+  showScene('scene-game');
+  initGame();
+}
+
+function backToSelect() {
+  cleanupPeer();
+  showScene('scene-select');
+}
+
+function toggleRules() {
+  const panel = document.getElementById('rules-panel');
+  const btn = document.getElementById('btn-rules');
+  const isOpen = panel.classList.toggle('open');
+  btn.classList.toggle('active', isOpen);
+  btn.innerText = isOpen ? '✖ 체스 규칙 닫기' : '📜 체스 규칙 보기';
+  if (isOpen && window.innerWidth < 980) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function setGameMode(mode) {
+  gameMode = mode;
+  document.getElementById('btn-ai').classList.toggle('active', mode === 'ai');
+  document.getElementById('btn-online').classList.toggle('active', mode === 'online');
+  document.getElementById('btn-local').classList.toggle('active', mode === 'local');
+  document.getElementById('ai-diff').style.display = mode === 'ai' ? 'inline-block' : 'none';
+  document.getElementById('online-panel').style.display = mode === 'online' ? 'flex' : 'none';
+  if (mode !== 'online') cleanupPeer();
+  initGame();
+}
+
+function cleanupPeer() {
+  if (conn) { conn.close(); conn = null; }
+  if (peer) { peer.destroy(); peer = null; }
+  myOnlineColor = null; currentRoomCode = '';
+  document.getElementById('copy-code-btn').style.display = 'none';
+  document.getElementById('online-info').innerText = '방을 만들거나 상대방의 방 코드를 입력하세요.';
+}
+
+function createRoom() {
+  cleanupPeer();
+  const code = 'CHESS-' + Math.floor(1000 + Math.random() * 9000);
+  currentRoomCode = code; myOnlineColor = 'w';
+  document.getElementById('online-info').innerText = `방 생성 중... (${code})`;
+  peer = new Peer(code);
+  peer.on('open', () => {
+    document.getElementById('online-info').innerText = `방 코드: [ ${code} ] — 상대방 접속 대기 중...`;
+    document.getElementById('copy-code-btn').style.display = 'inline-block';
+    initGame();
+  });
+  peer.on('connection', (connection) => {
+    conn = connection; setupConnectionHandlers();
+    document.getElementById('online-info').innerText = `✅ 연결 완료! 당신은 [백(White)]입니다.`;
+    conn.send({ type: 'syncVariant', variant: currentVariant });
+    initGame();
+  });
+  peer.on('error', (err) => { document.getElementById('online-info').innerText = `연결 오류: ${err.type}`; });
+}
+
+function joinRoom() {
+  const raw = document.getElementById('room-code-input').value.trim().toUpperCase();
+  if (!raw) { alert('상대방의 방 코드를 입력하세요.'); return; }
+  const code = raw.startsWith('CHESS-') ? raw : 'CHESS-' + raw;
+  cleanupPeer(); myOnlineColor = 'b';
+  document.getElementById('online-info').innerText = `[ ${code} ] 방에 접속 중...`;
+  peer = new Peer();
+  peer.on('open', () => { conn = peer.connect(code); setupConnectionHandlers(); });
+  peer.on('error', (err) => { document.getElementById('online-info').innerText = `접속 실패 (${err.type})`; });
+}
+
+function setupConnectionHandlers() {
+  conn.on('open', () => {
+    if (myOnlineColor === 'b') {
+      document.getElementById('online-info').innerText = `✅ 연결 완료! 당신은 [흑(Black)]입니다.`;
+      initGame();
+    }
+  });
+  conn.on('data', (data) => {
+    if (data.type === 'syncVariant') selectVariant(data.variant);
+    else if (data.type === 'move') applyMoveAndAdvance(data.fr, data.fc, data.move, data.promoType, true);
+    else if (data.type === 'pickKing') receiveRemoteKingPick(data.color, data.r, data.c);
+    else if (data.type === 'reset') initGame();
+  });
+  conn.on('close', () => { document.getElementById('online-info').innerText = '⚠️ 상대방과 연결이 끊어졌습니다.'; conn = null; });
+}
+
+function copyRoomCode() {
+  if (!currentRoomCode) return;
+  navigator.clipboard.writeText(currentRoomCode);
+  alert(`방 코드 [${currentRoomCode}]가 복사되었습니다!`);
+}
+
+function requestReset() {
+  initGame();
+  if (gameMode === 'online' && conn && conn.open) conn.send({ type: 'reset' });
+}
+
+function updateHelperButtons() {
+  const undoBtn = document.getElementById('btn-undo');
+  const hintBtn = document.getElementById('btn-hint');
+  document.getElementById('undo-count').innerText = undoLeft;
+  document.getElementById('hint-count').innerText = hintLeft;
+
+  const canUndo = gameMode !== 'online' && setupPhase === 'none' && !aiThinking && moveHistory.length > 0 && undoLeft > 0;
+  const canHint = setupPhase === 'none' && !gameOver && !aiThinking && hintLeft > 0 && (gameMode !== 'online' || turn === myOnlineColor);
+  undoBtn.disabled = !canUndo;
+  hintBtn.disabled = !canHint;
+}
+
+function undoMove() {
+  if (gameMode === 'online' || moveHistory.length === 0 || undoLeft <= 0 || aiThinking) return;
+  const steps = (gameMode === 'ai' && moveHistory.length >= 2) ? 2 : 1;
+  let prev = null;
+  for (let i = 0; i < steps; i++) prev = moveHistory.pop();
+  if (!prev) return;
+
+  board = prev.board;
+  turn = prev.turn;
+  movedFlags = prev.movedFlags;
+  gameOver = false; selectedSq = null; validMoves = []; hintMove = null;
+  undoLeft--;
+  playSound('move');
+  updateStatus(); renderBoard();
+}
+
+function showAIHint() {
+  if (hintLeft <= 0 || gameOver || aiThinking || setupPhase !== 'none') return;
+  const moves = getAllLegalMovesForBoard(board, turn);
+  if (moves.length === 0) return;
+
+  const isMax = (turn === 'b');
+  let best = moves[0], bestVal = isMax ? -Infinity : Infinity;
+  for (const item of moves) {
+    const val = minimax(execMove(board, item.fr, item.fc, item.move), 1, -Infinity, Infinity, !isMax);
+    if ((isMax && val > bestVal) || (!isMax && val < bestVal)) { bestVal = val; best = item; }
+  }
+  hintMove = { fr: best.fr, fc: best.fc, toR: best.move.toR, toC: best.move.toC };
+  hintLeft--;
+  playSound('check');
+  renderBoard();
+  updateHelperButtons();
+}
+
+function initGame() {
+  board = Array.from({ length: 8 }, () => Array(8).fill(null));
+  turn = 'w'; selectedSq = null; validMoves = []; gameOver = false; aiThinking = false;
+  setupPhase = 'none'; secretKings = { w: null, b: null };
+  moveHistory = []; undoLeft = 2; hintLeft = 2; hintMove = null;
+  document.getElementById('promo-modal').style.display = 'none';
+
+  if (currentVariant === 'v1') {
+    movedFlags = { wK: false, wR_a2: false, wR_b1: false, bK: false, bR_g8: false, bR_h7: false };
+    const setup = [
+      ['a1','K'],['b2','Q'],['a4','B'],['d1','B'],['a3','N'],['c1','N'],['a2','R'],['b1','R'],
+      ['b3','P'],['c2','P'],['a5','P'],['b4','P'],['c3','P'],['d2','P'],['e1','P']
+    ];
+    setup.forEach(([pos, type]) => {
+      const { r, c } = coordToRC(pos);
+      board[r][c] = { color: 'w', type };
+      board[7 - r][7 - c] = { color: 'b', type };
+    });
+  } else if (currentVariant === 'vA') {
+    movedFlags = { wK: false, wR_a2: false, wR_h2: false, bK: false, bR_a7: false, bR_h7: false };
+    const backRow = ['R','N','B','Q','K','B','N','R'];
+    for (let c = 0; c < 8; c++) {
+      board[7][c] = { color: 'w', type: 'P', moved: false };
+      board[6][c] = { color: 'w', type: backRow[c] };
+      board[0][c] = { color: 'b', type: 'P', moved: false };
+      board[1][c] = { color: 'b', type: backRow[c] };
+    }
+  } else if (currentVariant === 'vB') {
+    for (let c = 0; c < 8; c++) {
+      board[7][c] = { color: 'w', type: 'N', isKingKnight: false };
+      board[6][c] = { color: 'w', type: 'N', isKingKnight: false };
+      board[0][c] = { color: 'b', type: 'N', isKingKnight: false };
+      board[1][c] = { color: 'b', type: 'N', isKingKnight: false };
+    }
+    setupPhase = 'w_pick';
+  }
+  updateStatus(); renderBoard();
+}
+
+function getPseudoMoves(b, r, c, checkCastle = true) {
+  const p = b[r][c];
+  if (!p) return [];
+  const moves = [], opp = p.color === 'w' ? 'b' : 'w';
+  const slide = (dirs) => {
+    for (const d of dirs) {
+      let nr = r + d.r, nc = c + d.c;
+      while (inBounds(nr, nc)) {
+        if (!b[nr][nc]) moves.push({ toR: nr, toC: nc, captures: [] });
+        else { if (b[nr][nc].color === opp) moves.push({ toR: nr, toC: nc, captures: [{ r: nr, c: nc }] }); break; }
+        nr += d.r; nc += d.c;
+      }
+    }
+  };
+  const ortho = [{r:-1,c:0},{r:1,c:0},{r:0,c:-1},{r:0,c:1}];
+  const diag = [{r:-1,c:-1},{r:-1,c:1},{r:1,c:-1},{r:1,c:1}];
+  const jumps = [{r:-2,c:-1},{r:-2,c:1},{r:-1,c:-2},{r:-1,c:2},{r:1,c:-2},{r:1,c:2},{r:2,c:-1},{r:2,c:1}];
+
+  if (currentVariant === 'vB') {
+    for (const j of jumps) {
+      const nr = r + j.r, nc = c + j.c;
+      if (inBounds(nr, nc)) {
+        if (!b[nr][nc]) moves.push({ toR: nr, toC: nc, captures: [] });
+        else if (b[nr][nc].color === opp) moves.push({ toR: nr, toC: nc, captures: [{ r: nr, c: nc }] });
+      }
+    }
+    return moves;
+  }
+
+  if (p.type === 'K') {
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      if (!dr && !dc) continue;
+      const nr = r + dr, nc = c + dc;
+      if (inBounds(nr, nc)) {
+        if (!b[nr][nc]) moves.push({ toR: nr, toC: nc, captures: [] });
+        else if (b[nr][nc].color === opp) moves.push({ toR: nr, toC: nc, captures: [{ r: nr, c: nc }] });
+      }
+    }
+    if (checkCastle && !isKingInCheck(b, p.color)) {
+      if (currentVariant === 'v1') {
+        if (p.color === 'w' && r === 7 && c === 0 && !movedFlags.wK) {
+          if (!movedFlags.wR_a2 && b[6][0]?.type === 'R' && !isAttacked(b, 6, 0, opp)) moves.push({ toR: 6, toC: 0, captures: [], castleSwap: true });
+          if (!movedFlags.wR_b1 && b[7][1]?.type === 'R' && !isAttacked(b, 7, 1, opp)) moves.push({ toR: 7, toC: 1, captures: [], castleSwap: true });
+        } else if (p.color === 'b' && r === 0 && c === 7 && !movedFlags.bK) {
+          if (!movedFlags.bR_g8 && b[0][6]?.type === 'R' && !isAttacked(b, 0, 6, opp)) moves.push({ toR: 0, toC: 6, captures: [], castleSwap: true });
+          if (!movedFlags.bR_h7 && b[1][7]?.type === 'R' && !isAttacked(b, 1, 7, opp)) moves.push({ toR: 1, toC: 7, captures: [], castleSwap: true });
+        }
+      } else if (currentVariant === 'vA') {
+        if (p.color === 'w' && r === 6 && c === 4 && !movedFlags.wK) {
+          if (!movedFlags.wR_h2 && b[6][7]?.type === 'R' && !b[6][5] && !b[6][6] && !isAttacked(b,6,5,opp) && !isAttacked(b,6,6,opp))
+            moves.push({ toR: 6, toC: 6, captures: [], castle: { rfR:6, rfC:7, rtR:6, rtC:5 } });
+          if (!movedFlags.wR_a2 && b[6][0]?.type === 'R' && !b[6][3] && !b[6][2] && !b[6][1] && !isAttacked(b,6,3,opp) && !isAttacked(b,6,2,opp))
+            moves.push({ toR: 6, toC: 2, captures: [], castle: { rfR:6, rfC:0, rtR:6, rtC:3 } });
+        } else if (p.color === 'b' && r === 1 && c === 4 && !movedFlags.bK) {
+          if (!movedFlags.bR_h7 && b[1][7]?.type === 'R' && !b[1][5] && !b[1][6] && !isAttacked(b,1,5,opp) && !isAttacked(b,1,6,opp))
+            moves.push({ toR: 1, toC: 6, captures: [], castle: { rfR:1, rfC:7, rtR:1, rtC:5 } });
+          if (!movedFlags.bR_a7 && b[1][0]?.type === 'R' && !b[1][3] && !b[1][2] && !b[1][1] && !isAttacked(b,1,3,opp) && !isAttacked(b,1,2,opp))
+            moves.push({ toR: 1, toC: 2, captures: [], castle: { rfR:1, rfC:0, rtR:1, rtC:3 } });
+        }
+      }
+    }
+  } else if (p.type === 'Q') slide([...ortho, ...diag]);
+  else if (p.type === 'B') slide(currentVariant === 'v1' ? ortho : diag);
+  else if (p.type === 'R') slide(currentVariant === 'v1' ? diag : ortho);
+  else if (p.type === 'N') {
+    for (const j of jumps) {
+      const nr = r + j.r, nc = c + j.c;
+      if (inBounds(nr, nc)) {
+        if (!b[nr][nc]) moves.push({ toR: nr, toC: nc, captures: [] });
+        else if (b[nr][nc].color === opp) moves.push({ toR: nr, toC: nc, captures: [{ r: nr, c: nc }] });
+      }
+    }
+  } else if (p.type === 'P') {
+    if (currentVariant === 'v1') {
+      const dr = p.color === 'w' ? -1 : 1, dc = p.color === 'w' ? 1 : -1;
+      const nr = r + dr, nc = c + dc;
+      if (inBounds(nr, nc) && !b[nr][nc]) moves.push({ toR: nr, toC: nc, captures: [] });
+      for (const t of [{ r: r + dr, c: c }, { r: r, c: c + dc }]) {
+        if (inBounds(t.r, t.c) && b[t.r][t.c]?.color === opp)
+          moves.push({ toR: t.r, toC: t.c, captures: [{ r: t.r, c: t.c }] });
+      }
+    } else if (currentVariant === 'vA') {
+      const dir = p.color === 'w' ? -1 : 1, startRow = p.color === 'w' ? 7 : 0;
+      for (const dc of [-1, 1]) {
+        const r1 = r + dir, c1 = c + dc;
+        if (inBounds(r1, c1) && !b[r1][c1]) {
+          moves.push({ toR: r1, toC: c1, captures: [] });
+          const r2 = r + 2 * dir, c2 = c + 2 * dc;
+          if (r === startRow && inBounds(r2, c2) && !b[r2][c2]) moves.push({ toR: r2, toC: c2, captures: [] });
+        }
+      }
+      const fr1 = r + dir;
+      if (inBounds(fr1, c) && b[fr1][c]?.color === opp) {
+        const targetType = b[fr1][c].type;
+        const absorb = ['Q', 'R', 'B', 'N'].includes(targetType) ? targetType : null;
+        moves.push({ toR: fr1, toC: c, captures: [{ r: fr1, c }], absorbType: absorb });
+      }
+    }
+  }
+  return moves;
+}
+
+function isAttacked(b, tr, tc, attColor) {
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    if (b[r][c]?.color === attColor) {
+      for (const m of getPseudoMoves(b, r, c, false)) {
+        if (b[r][c].type === 'P') { if (m.captures.some(cap => cap.r === tr && cap.c === tc)) return true; }
+        else if (m.toR === tr && m.toC === tc) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function findKingPos(b, color) {
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    if (currentVariant === 'vB') { if (b[r][c]?.color === color && b[r][c]?.isKingKnight) return { r, c }; }
+    else { if (b[r][c]?.color === color && b[r][c]?.type === 'K') return { r, c }; }
+  }
+  return null;
+}
+
+function isKingInCheck(b, color) {
+  const kPos = findKingPos(b, color);
+  if (!kPos) return true;
+  return isAttacked(b, kPos.r, kPos.c, color === 'w' ? 'b' : 'w');
+}
+
+function execMove(b, fr, fc, m, promoType = 'Q') {
+  const nb = cloneBoard(b), p = nb[fr][fc];
+  if (m.castleSwap) {
+    const rook = nb[m.toR][m.toC];
+    nb[m.toR][m.toC] = p; nb[fr][fc] = rook;
+    return nb;
+  }
+  m.captures.forEach(cap => nb[cap.r][cap.c] = null);
+  nb[m.toR][m.toC] = p; nb[fr][fc] = null;
+  if (m.castle) { nb[m.castle.rtR][m.castle.rtC] = nb[m.castle.rfR][m.castle.rfC]; nb[m.castle.rfR][m.castle.rfC] = null; }
+
+  if (currentVariant === 'v1' && p.type === 'P') {
+    if ((p.color === 'w' && (m.toR === 0 || m.toC === 7)) || (p.color === 'b' && (m.toR === 7 || m.toC === 0))) {
+      nb[m.toR][m.toC].type = promoType;
+    }
+  } else if (currentVariant === 'vA' && p.type === 'P' && m.absorbType) {
+    nb[m.toR][m.toC].type = m.absorbType;
+  }
+  return nb;
+}
+
+function getAllLegalMovesForBoard(b, color) {
+  const list = [];
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    if (b[r][c]?.color === color) {
+      for (const m of getPseudoMoves(b, r, c, true)) {
+        if (currentVariant === 'vB') list.push({ fr: r, fc: c, move: m });
+        else if (!isKingInCheck(execMove(b, r, c, m), color)) list.push({ fr: r, fc: c, move: m });
+      }
+    }
+  }
+  return list;
+}
+
+const getLegalMoves = (r, c) => {
+  if (board[r][c]?.color !== turn) return [];
+  const pseudo = getPseudoMoves(board, r, c, true);
+  if (currentVariant === 'vB') return pseudo;
+  return pseudo.filter(m => !isKingInCheck(execMove(board, r, c, m), turn));
+};
+
+function handleKingKnightPick(r, c) {
+  const pickingColor = setupPhase === 'w_pick' ? 'w' : 'b';
+  if (board[r][c]?.color !== pickingColor) return;
+  if (gameMode === 'online' && pickingColor !== myOnlineColor) return;
+
+  playSound('move');
+  board[r][c].isKingKnight = true;
+  secretKings[pickingColor] = { r, c };
+
+  if (gameMode === 'online' && conn && conn.open) conn.send({ type: 'pickKing', color: pickingColor, r, c });
+
+  if (setupPhase === 'w_pick') {
+    if (gameMode === 'ai') {
+      const aiR = Math.random() < 0.5 ? 0 : 1, aiC = Math.floor(Math.random() * 8);
+      board[aiR][aiC].isKingKnight = true;
+      secretKings.b = { r: aiR, c: aiC };
+      setupPhase = 'none';
+    } else if (gameMode === 'online') {
+      setupPhase = secretKings.b ? 'none' : 'b_pick';
+    } else {
+      alert('백(White)의 킹 나이트 지정 완료! 화면을 넘겨 흑(Black)의 킹 나이트를 지정하세요.');
+      setupPhase = 'b_pick';
+    }
+  } else if (setupPhase === 'b_pick') {
+    setupPhase = 'none';
+  }
+  updateStatus(); renderBoard();
+}
+
+function receiveRemoteKingPick(color, r, c) {
+  board[r][c].isKingKnight = true;
+  secretKings[color] = { r, c };
+  if (secretKings.w && secretKings.b) setupPhase = 'none';
+  else if (color === 'w') setupPhase = 'b_pick';
+  updateStatus(); renderBoard();
+}
+
+function finishTurnAfterMove(hadCapture) {
+  selectedSq = null; validMoves = []; hintMove = null;
+  turn = turn === 'w' ? 'b' : 'w';
+  updateStatus(); renderBoard();
+
+  if (gameOver) playSound('win');
+  else if (isKingInCheck(board, turn)) playSound('check');
+  else playSound(hadCapture ? 'capture' : 'move');
+
+  if (!gameOver && setupPhase === 'none' && gameMode === 'ai' && turn === 'b') {
+    aiThinking = true;
+    document.getElementById('status').innerText = '🤖 컴퓨터(흑)가 수를 고민 중...';
+    updateHelperButtons();
+    setTimeout(makeAIMove, 260);
+  }
+}
+
+function showPromotionModal(color, fr, fc, move) {
+  const modal = document.getElementById('promo-modal');
+  const choices = document.getElementById('promo-choices');
+  choices.innerHTML = '';
+  ['Q', 'R', 'B', 'N'].forEach(type => {
+    const btn = document.createElement('button');
+    btn.className = 'promo-btn ' + (color === 'w' ? 'white-piece' : 'black-piece');
+    const spriteUrl = CUSTOM_SPRITES[color][type];
+    const fallback = SYMBOLS[color][type];
+    btn.innerHTML = spriteUrl
+      ? `<img src="${spriteUrl}" alt="${type}" style="width:42px;height:42px;object-fit:contain;" onerror="this.outerHTML='${fallback}'">`
+      : fallback;
+    btn.onclick = () => {
+      modal.style.display = 'none';
+      moveHistory.push({ board: cloneBoard(board), turn, movedFlags: { ...movedFlags } });
+      if (gameMode === 'online' && conn && conn.open) conn.send({ type: 'move', fr, fc, move, promoType: type });
+      board = execMove(board, fr, fc, move, type);
+      finishTurnAfterMove(move.captures.length > 0);
+    };
+    choices.appendChild(btn);
+  });
+  modal.style.display = 'flex';
+}
+
+function applyMoveAndAdvance(fr, fc, move, promoType = 'Q', isRemote = false) {
+  const p = board[fr][fc];
+  const isV1Promo = currentVariant === 'v1' && p.type === 'P' && (
+    (p.color === 'w' && (move.toR === 0 || move.toC === 7)) || (p.color === 'b' && (move.toR === 7 || move.toC === 0))
+  );
+
+  if (!isRemote && isV1Promo && !(gameMode === 'ai' && p.color === 'b')) {
+    showPromotionModal(p.color, fr, fc, move);
+    return;
+  }
+
+  moveHistory.push({ board: cloneBoard(board), turn, movedFlags: { ...movedFlags } });
+
+  if (p.type === 'K') movedFlags[p.color === 'w' ? 'wK' : 'bK'] = true;
+  else if (p.type === 'R') {
+    if (currentVariant === 'v1') {
+      if (fr === 6 && fc === 0) movedFlags.wR_a2 = true;
+      if (fr === 7 && fc === 1) movedFlags.wR_b1 = true;
+      if (fr === 0 && fc === 6) movedFlags.bR_g8 = true;
+      if (fr === 1 && fc === 7) movedFlags.bR_h7 = true;
+    } else if (currentVariant === 'vA') {
+      if (fr === 6 && fc === 0) movedFlags.wR_a2 = true;
+      if (fr === 6 && fc === 7) movedFlags.wR_h2 = true;
+      if (fr === 1 && fc === 0) movedFlags.bR_a7 = true;
+      if (fr === 1 && fc === 7) movedFlags.bR_h7 = true;
+    }
+  }
+  if (move.castleSwap) {
+    if (p.color === 'w') { if (move.toR === 6 && move.toC === 0) movedFlags.wR_a2 = true; if (move.toR === 7 && move.toC === 1) movedFlags.wR_b1 = true; }
+    else { if (move.toR === 0 && move.toC === 6) movedFlags.bR_g8 = true; if (move.toR === 1 && move.toC === 7) movedFlags.bR_h7 = true; }
+  }
+
+  if (!isRemote && gameMode === 'online' && conn && conn.open) {
+    conn.send({ type: 'move', fr, fc, move, promoType });
+  }
+
+  board = execMove(board, fr, fc, move, promoType);
+  finishTurnAfterMove(move.captures.length > 0);
+}
+
+function evaluateBoard(b) {
+  let score = 0;
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const p = b[r][c];
+    if (!p) continue;
+    const centerBonus = (3.5 - Math.abs(3.5 - r)) + (3.5 - Math.abs(3.5 - c));
+    let val = PIECE_VALUES[p.type] + centerBonus * 4;
+    if (currentVariant === 'vB' && p.isKingKnight) val = 20000;
+    score += (p.color === 'b' ? 1 : -1) * val;
+  }
+  return score;
+}
+
+function minimax(b, depth, alpha, beta, isMaximizing) {
+  const color = isMaximizing ? 'b' : 'w';
+  if (currentVariant === 'vB') {
+    if (!findKingPos(b, 'b')) return -99999 - depth;
+    if (!findKingPos(b, 'w')) return 99999 + depth;
+  }
+  const moves = getAllLegalMovesForBoard(b, color);
+  if (moves.length === 0) return isKingInCheck(b, color) ? (isMaximizing ? -99999 - depth : 99999 + depth) : 0;
+  if (depth === 0) return evaluateBoard(b);
+
+  if (isMaximizing) {
+    let maxEval = -Infinity;
+    for (const item of moves) {
+      maxEval = Math.max(maxEval, minimax(execMove(b, item.fr, item.fc, item.move), depth - 1, alpha, beta, false));
+      alpha = Math.max(alpha, maxEval);
+      if (beta <= alpha) break;
+    }
+    return maxEval;
+  } else {
+    let minEval = Infinity;
+    for (const item of moves) {
+      minEval = Math.min(minEval, minimax(execMove(b, item.fr, item.fc, item.move), depth - 1, alpha, beta, true));
+      beta = Math.min(beta, minEval);
+      if (beta <= alpha) break;
+    }
+    return minEval;
+  }
+}
+
+function makeAIMove() {
+  const depth = parseInt(document.getElementById('ai-diff').value, 10);
+  const moves = getAllLegalMovesForBoard(board, 'b');
+  if (moves.length === 0) { aiThinking = false; updateHelperButtons(); return; }
+  moves.sort(() => Math.random() - 0.5);
+  let bestMove = moves[0], bestVal = -Infinity;
+  for (const item of moves) {
+    const val = minimax(execMove(board, item.fr, item.fc, item.move), depth - 1, -Infinity, Infinity, false);
+    if (val > bestVal) { bestVal = val; bestMove = item; }
+  }
+  aiThinking = false;
+  applyMoveAndAdvance(bestMove.fr, bestMove.fc, bestMove.move);
+}
+
+function onSquareClick(r, c) {
+  if (gameOver || aiThinking) return;
+  if (setupPhase !== 'none') { handleKingKnightPick(r, c); return; }
+  if (gameMode === 'ai' && turn === 'b') return;
+  if (gameMode === 'online') {
+    if (!conn || !conn.open) { alert('먼저 온라인 방을 만들거나 참가해 연결하세요.'); return; }
+    if (turn !== myOnlineColor) return;
+  }
+
+  const move = validMoves.find(m => m.toR === r && m.toC === c);
+  if (selectedSq && move) { applyMoveAndAdvance(selectedSq.r, selectedSq.c, move); return; }
+
+  if (board[r][c]?.color === turn) { selectedSq = { r, c }; validMoves = getLegalMoves(r, c); }
+  else { selectedSq = null; validMoves = []; }
+  renderBoard();
+}
+
+function isCheckmateState(color) {
+  if (!isKingInCheck(board, color)) return false;
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    if (board[r][c]?.color === color) {
+      for (const m of getPseudoMoves(board, r, c, false)) {
+        if (!isKingInCheck(execMove(board, r, c, m), color)) return false;
+      }
+    }
+  }
+  return true;
+}
+
+function updateStatus() {
+  const st = document.getElementById('status');
+  if (setupPhase !== 'none') {
+    if (gameMode === 'online') {
+      st.innerText = (setupPhase === 'w_pick' && myOnlineColor === 'w') || (setupPhase === 'b_pick' && myOnlineColor === 'b')
+        ? '👑 내 나이트 중 하나를 클릭해 [킹 나이트]로 지정하세요!'
+        : '⏳ 상대방이 [킹 나이트]를 지정할 때까지 대기 중...';
+    } else {
+      st.innerText = setupPhase === 'w_pick'
+        ? '👑 백(White): [킹 나이트]로 삼을 말을 클릭하세요!'
+        : '👑 흑(Black): [킹 나이트]로 삼을 말을 클릭하세요!';
+    }
+    updateHelperButtons();
+    return;
+  }
+
+  if (currentVariant === 'vB') {
+    if (!findKingPos(board, 'w')) { gameOver = true; st.innerText = '🏆 백의 킹 나이트 포획! 흑(Black) 승리!'; updateHelperButtons(); return; }
+    if (!findKingPos(board, 'b')) { gameOver = true; st.innerText = '🏆 흑의 킹 나이트 포획! 백(White) 승리!'; updateHelperButtons(); return; }
+  }
+
+  const chk = isKingInCheck(board, turn);
+  let name = turn === 'w' ? '백(White)' : '흑(Black)';
+  if (gameMode === 'ai') name = turn === 'w' ? '플레이어(백)' : '컴퓨터(흑)';
+  else if (gameMode === 'online') name = (turn === myOnlineColor) ? `내 차례 (${turn === 'w' ? '백' : '흑'})` : `상대 차례 (${turn === 'w' ? '백' : '흑'})`;
+
+  if (currentVariant === 'vB') {
+    const wMate = isCheckmateState('w'), bMate = isCheckmateState('b');
+    st.innerText = (wMate || bMate) ? `⚠️ 체크메이트 상태 발생! — ${name}입니다` : `${name}입니다`;
+    updateHelperButtons();
+    return;
+  }
+
+  if (getAllLegalMovesForBoard(board, turn).length === 0) {
+    gameOver = true;
+    const winner = (turn === 'w') ? '흑(Black)' : '백(White)';
+    st.innerText = chk ? `체크메이트! ${winner} 승리!` : '스테일메이트! 무승부입니다.';
+  } else {
+    st.innerText = chk ? `${name} — 체크 상태!` : `${name}입니다`;
+  }
+  updateHelperButtons();
+}
+
+function renderPieceHTML(p) {
+  const spriteUrl = CUSTOM_SPRITES[p.color][p.type];
+  const fallback = SYMBOLS[p.color][p.type];
+  const inner = spriteUrl
+    ? `<img src="${spriteUrl}" alt="${p.type}" onerror="this.outerHTML='${fallback}'">`
+    : fallback;
+  return `<span class="piece ${p.color === 'w' ? 'white-piece' : 'black-piece'}">${inner}</span>`;
+}
+
+function renderBoard() {
+  const el = document.getElementById('board'); el.innerHTML = '';
+  const wChk = currentVariant !== 'vB' && isKingInCheck(board, 'w');
+  const bChk = currentVariant !== 'vB' && isKingInCheck(board, 'b');
+  const caps = new Set(); validMoves.forEach(m => m.captures.forEach(cap => caps.add(cap.r + ',' + cap.c)));
+
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const sq = document.createElement('div');
+    sq.className = 'square ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
+    sq.onclick = () => onSquareClick(r, c);
+    sq.innerHTML = `<span class="coord">${rcToCoord(r, c)}</span>`;
+    if (selectedSq?.r === r && selectedSq?.c === c) sq.classList.add('selected');
+    if (validMoves.some(m => m.toR === r && m.toC === c)) sq.classList.add('valid-move');
+    if (caps.has(r + ',' + c)) sq.classList.add('capture-move');
+    if (hintMove && hintMove.fr === r && hintMove.fc === c) sq.classList.add('hint-from');
+    if (hintMove && hintMove.toR === r && hintMove.toC === c) sq.classList.add('hint-to');
+
+    const p = board[r][c];
+    if (p) {
+      if (p.type === 'K' && ((p.color === 'w' && wChk) || (p.color === 'b' && bChk))) sq.classList.add('in-check');
+      sq.innerHTML += renderPieceHTML(p);
+
+      if (currentVariant === 'vB' && p.isKingKnight && !gameOver) {
+        const showOwnKing = (gameMode === 'ai' && p.color === 'w') || (gameMode === 'online' && p.color === myOnlineColor);
+        if (showOwnKing) sq.innerHTML += `<span class="king-knight-badge">👑</span>`;
+      } else if (currentVariant === 'vB' && p.isKingKnight && gameOver) {
+        sq.innerHTML += `<span class="king-knight-badge">👑</span>`;
+      }
+    }
+    el.appendChild(sq);
+  }
+}
+
+function getRulePieceBadge(color, type) {
+  const spriteUrl = CUSTOM_SPRITES[color][type];
+  const fallback = SYMBOLS[color][type];
+  return spriteUrl
+    ? `<img src="${spriteUrl}" alt="${type}" onerror="this.outerHTML='<span>${fallback}</span>'">`
+    : `<span>${fallback}</span>`;
+}
+
+function renderRules() {
+  const container = document.getElementById('rules-container');
+  const note = document.getElementById('special-rule-note');
+  const title = document.getElementById('rules-panel-title');
+  container.innerHTML = '';
+
+  let rules = [];
+  if (currentVariant === 'v1') {
+    title.innerText = '피벗 체스 이동 규칙';
+    note.innerHTML = '• <b>캐슬링:</b> 킹(a1)이 인접한 룩(a2/b1)과 자리를 맞교환합니다.<br>• <b>프로모션:</b> 폰이 상대 끝변 도달 시 Q/R/B/N 중 선택 승진.';
+    rules = [
+      { name: '킹', color: 'w', type: 'K', desc: '모든 방향 1칸 (인접 룩과 자리교환 캐슬링)', moves: [[1,1],[1,2],[1,3],[2,1],[2,3],[3,1],[3,2],[3,3]], caps: [] },
+      { name: '퀸', color: 'w', type: 'Q', desc: '상하좌우 및 대각선 끝까지 이동', moves: [[0,2],[1,2],[3,2],[4,2],[2,0],[2,1],[2,3],[2,4],[0,0],[1,1],[3,3],[4,4],[0,4],[1,3],[3,1],[4,0]], caps: [] },
+      { name: '룩 (변형)', color: 'w', type: 'R', desc: '마름모 꼭짓점(상·하·좌·우 직선) 끝까지', moves: [[0,0],[1,1],[3,3],[4,4],[0,4],[1,3],[3,1],[4,0]], caps: [] },
+      { name: '비숍 (변형)', color: 'w', type: 'B', desc: '마름모 변(대각선 4방향) 끝까지', moves: [[0,2],[1,2],[3,2],[4,2],[2,0],[2,1],[2,3],[2,4]], caps: [] },
+      { name: '나이트', color: 'w', type: 'N', desc: 'L자 도약 이동', moves: [[0,1],[0,3],[1,0],[1,4],[3,0],[3,4],[4,1],[4,3]], caps: [] },
+      { name: '폰 (변형)', color: 'w', type: 'P', desc: '위쪽 꼭짓점 1칸 전진 / 대각선 앞 포획', moves: [[1,3]], caps: [[1,2],[2,3]] }
+    ];
+  } else if (currentVariant === 'vA') {
+    title.innerText = '컨트라폰 체스 이동 규칙';
+    note.innerHTML = '• <b>흡수 승진:</b> 폰이 적의 Q/R/B/N을 정면으로 잡으면 해당 기물로 즉시 변신합니다. (앙파상 없음)<br>• <b>캐슬링:</b> 2행/7행에서 킹이 룩 쪽 2칸 이동.';
+    rules = [
+      { name: '킹', color: 'w', type: 'K', desc: '모든 방향 1칸 이동 (2행에서 캐슬링)', moves: [[1,1],[1,2],[1,3],[2,1],[2,3],[3,1],[3,2],[3,3]], caps: [] },
+      { name: '퀸', color: 'w', type: 'Q', desc: '상하좌우 및 대각선 끝까지', moves: [[0,2],[1,2],[3,2],[4,2],[2,0],[2,1],[2,3],[2,4],[0,0],[1,1],[3,3],[4,4],[0,4],[1,3],[3,1],[4,0]], caps: [] },
+      { name: '룩', color: 'w', type: 'R', desc: '상하좌우 직선 끝까지', moves: [[0,2],[1,2],[3,2],[4,2],[2,0],[2,1],[2,3],[2,4]], caps: [] },
+      { name: '비숍', color: 'w', type: 'B', desc: '대각선 4방향 끝까지', moves: [[0,0],[1,1],[3,3],[4,4],[0,4],[1,3],[3,1],[4,0]], caps: [] },
+      { name: '나이트', color: 'w', type: 'N', desc: 'L자 도약 이동', moves: [[0,1],[0,3],[1,0],[1,4],[3,0],[3,4],[4,1],[4,3]], caps: [] },
+      { name: '폰 (변형)', color: 'w', type: 'P', desc: '대각선 앞 1칸 전진(첫수 2칸) / 정면 1칸 공격', moves: [[1,1],[1,3],[0,0],[0,4]], caps: [[1,2]] }
+    ];
+  } else if (currentVariant === 'vB') {
+    title.innerText = '킹 올 나이트 체스 규칙';
+    note.innerHTML = '• <b>비밀 지정:</b> 시작 전 16개 중 1개를 킹 나이트로 지정합니다.<br>• <b>체크메이트 알림:</b> 어느 쪽이든 체크메이트 상태가 되면 양측에 알림만 뜹니다. 상대 킹 나이트를 직접 잡으면 승리!';
+    rules = [
+      { name: '일반 나이트', color: 'w', type: 'N', desc: '직선 1칸 + 대각선 1칸 (L자 형태 이동 및 포획)', moves: [[0,1],[0,3],[1,0],[1,4],[3,0],[3,4],[4,1],[4,3]], caps: [] },
+      { name: '킹 나이트 👑', color: 'b', type: 'N', desc: '행마법은 동일하지만 잡히면 즉시 패배하는 핵심 기물', moves: [[0,1],[0,3],[1,0],[1,4],[3,0],[3,4],[4,1],[4,3]], caps: [] }
+    ];
+  }
+
+  rules.forEach(rule => {
+    const card = document.createElement('div'); card.className = 'rule-card';
+    const pieceBadge = getRulePieceBadge(rule.color, rule.type);
+    let gridHTML = `<div class="mini-board-wrapper"><div class="mini-board ${currentVariant === 'v1' ? 'rotated' : ''}">`;
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+      const isCenter = (r === 2 && c === 2), isMove = rule.moves.some(([mr, mc]) => mr === r && mc === c), isCap = rule.caps.some(([cr, cc]) => cr === r && cc === c);
+      let cls = 'mini-sq', content = '';
+      if (isCenter) { cls += ' center'; content = pieceBadge; }
+      else if (isCap) { cls += ' cap'; content = '<span>✕</span>'; }
+      else if (isMove) { cls += ' move'; content = '<span>•</span>'; }
+      gridHTML += `<div class="${cls}">${content}</div>`;
+    }
+    gridHTML += '</div></div>';
+    card.innerHTML = `<div class="rule-header">${pieceBadge} ${rule.name}</div>${gridHTML}<div class="rule-desc">${rule.desc}</div>`;
+    container.appendChild(card);
+  });
+}
+</script>
+</body>
+</html>
