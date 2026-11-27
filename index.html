@@ -128,7 +128,7 @@
 </style>
 </head>
 <body>
-
+<audio id="bgm" src="bgm.mp3" loop preload="auto"></audio>
 <!-- Scene 1: 타이틀 -->
 <div id="scene-title" class="scene active">
   <div class="title-box">
@@ -1062,6 +1062,43 @@ function renderRules() {
     container.appendChild(card);
   });
 }
+
+// === BGM 자동 재생 및 '소리 켜짐/꺼짐' 버튼 연동 ===
+(function() {
+  const bgm = document.getElementById('bgm');
+  if (!bgm) return;
+  bgm.volume = 0.25; // 기물 이동 효과음보다 은은하게 들리도록 볼륨 설정 (0.0 ~ 1.0)
+  let isMuted = false;
+
+  // 브라우저 정책상 화면(GAME START 등)을 처음 클릭할 때 BGM 자동 시작
+  const startBgmOnce = () => {
+    if (!isMuted && bgm.paused) {
+      bgm.play().catch(() => {});
+    }
+    document.removeEventListener('click', startBgmOnce);
+  };
+  document.addEventListener('click', startBgmOnce);
+
+  // '소리 켜짐' / '소리 꺼짐' 텍스트가 들어간 버튼 클릭 감지
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const text = btn.innerText || '';
+    if (text.includes('소리 켜짐') || text.includes('소리 꺼짐') || text.includes('🔊') || text.includes('🔇')) {
+      // 기존 버튼 클릭 이벤트가 텍스트를 바꾼 직후 상태를 반영하기 위해 setTimeout 사용
+      setTimeout(() => {
+        if (btn.innerText.includes('꺼짐') || btn.innerText.includes('🔇')) {
+          isMuted = true;
+          bgm.pause();
+        } else {
+          isMuted = false;
+          bgm.play().catch(() => {});
+        }
+      }, 10);
+    }
+  });
+})();
+ 
 </script>
 </body>
 </html>
