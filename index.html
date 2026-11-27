@@ -129,6 +129,13 @@
 </head>
 <body>
 <audio id="bgm" src="bgm.mp3" loop preload="auto"></audio>
+
+<div id="bgm-control" style="position: fixed; bottom: 16px; right: 16px; background: rgba(26, 37, 47, 0.88); color: #ecf0f1; padding: 8px 14px; border-radius: 20px; display: flex; align-items: center; gap: 8px; z-index: 9999; box-shadow: 0 4px 12px rgba(0,0,0,0.35); font-size: 13px; border: 1px solid rgba(255,255,255,0.15);">
+  <span id="bgm-icon" style="cursor: pointer;" title="음소거 토글">🎵</span>
+  <input type="range" id="bgm-slider" min="0" max="1" step="0.01" value="0.25" style="width: 85px; cursor: pointer; accent-color: #e67e22;">
+  <span id="bgm-percent" style="min-width: 32px; text-align: right;">25%</span>
+</div>
+
 <!-- Scene 1: 타이틀 -->
 <div id="scene-title" class="scene active">
   <div class="title-box">
@@ -1063,41 +1070,73 @@ function renderRules() {
   });
 }
 
-// === BGM 자동 재생 및 '소리 켜짐/꺼짐' 버튼 연동 ===
+// === BGM 볼륨 슬라이더 및 기존 소리 버튼 통합 제어 ===
 (function() {
   const bgm = document.getElementById('bgm');
-  if (!bgm) return;
-  bgm.volume = 0.25; // 기물 이동 효과음보다 은은하게 들리도록 볼륨 설정 (0.0 ~ 1.0)
-  let isMuted = false;
+  const slider = document.getElementById('bgm-slider');
+  const percentText = document.getElementById('bgm-percent');
+  const bgmIcon = document.getElementById('bgm-icon');
+  if (!bgm || !slider) return;
 
-  // 브라우저 정책상 화면(GAME START 등)을 처음 클릭할 때 BGM 자동 시작
+  let savedVolume = 0.25;
+  let globalMuted = false;
+  bgm.volume = savedVolume;
+
+  // 첫 클릭 시 BGM 자동 재생
   const startBgmOnce = () => {
-    if (!isMuted && bgm.paused) {
+    if (!globalMuted && bgm.volume > 0 && bgm.paused) {
       bgm.play().catch(() => {});
     }
     document.removeEventListener('click', startBgmOnce);
   };
   document.addEventListener('click', startBgmOnce);
 
-  // '소리 켜짐' / '소리 꺼짐' 텍스트가 들어간 버튼 클릭 감지
+  // 슬라이더 조작 시 실시간 볼륨 반영
+  slider.addEventListener('input', (e) => {
+    const val = parseFloat(e.target.value);
+    bgm.volume = val;
+    percentText.innerText = Math.round(val * 100) + '%';
+
+    if (val === 0) {
+      bgmIcon.innerText = '🔇';
+      bgm.pause();
+    } else {
+      savedVolume = val;
+      bgmIcon.innerText = '🎵';
+      if (!globalMuted && bgm.paused) bgm.play().catch(() => {});
+    }
+  });
+
+  // 슬라이더 옆 🎵 아이콘 클릭 시 BGM만 단독 음소거/해제
+  bgmIcon.addEventListener('click', () => {
+    if (bgm.volume > 0) {
+      slider.value = 0;
+      slider.dispatchEvent(new Event('input'));
+    } else {
+      slider.value = savedVolume > 0 ? savedVolume : 0.25;
+      slider.dispatchEvent(new Event('input'));
+    }
+  });
+
+  // 기존 게임 내 '소리 켜짐/꺼짐' 버튼과도 연동
   document.addEventListener('click', (e) => {
     const btn = e.target.closest('button');
     if (!btn) return;
     const text = btn.innerText || '';
     if (text.includes('소리 켜짐') || text.includes('소리 꺼짐') || text.includes('🔊') || text.includes('🔇')) {
-      // 기존 버튼 클릭 이벤트가 텍스트를 바꾼 직후 상태를 반영하기 위해 setTimeout 사용
       setTimeout(() => {
         if (btn.innerText.includes('꺼짐') || btn.innerText.includes('🔇')) {
-          isMuted = true;
+          globalMuted = true;
           bgm.pause();
         } else {
-          isMuted = false;
-          bgm.play().catch(() => {});
+          globalMuted = false;
+          if (bgm.volume > 0) bgm.play().catch(() => {});
         }
       }, 10);
     }
   });
 })();
+
  
 </script>
 </body>
