@@ -128,6 +128,11 @@
 </style>
 </head>
 <body>
+ <!-- 우측 상단 언어 전환 버튼 -->
+<button id="lang-toggle" style="position: fixed; top: 16px; right: 16px; z-index: 9999; background: #34495e; color: #fff; border: 1px solid rgba(255,255,255,0.25); padding: 6px 12px; border-radius: 6px; font-size: 13px; cursor: pointer; font-weight: bold;">
+  🌐 한국어 (KR)
+</button>
+
 <audio id="bgm" src="bgm.mp3" loop preload="auto"></audio>
 
 <div id="bgm-control" style="position: fixed; bottom: 16px; right: 16px; background: rgba(26, 37, 47, 0.88); color: #ecf0f1; padding: 8px 14px; border-radius: 20px; display: flex; align-items: center; gap: 8px; z-index: 9999; box-shadow: 0 4px 12px rgba(0,0,0,0.35); font-size: 13px; border: 1px solid rgba(255,255,255,0.15);">
@@ -1137,6 +1142,58 @@ function renderRules() {
   });
 })();
 
+// === 한국어 <-> 영어 자동 전환 스크립트 ===
+(function() {
+  let currentLang = 'en'; // itch.io 배포용이므로 기본값을 영어('en')로 설정
+
+  // 1. 게임 내 한국어 문구 -> 영어 문구 매핑 사전 (필요한 문구를 계속 추가하세요)
+  const dict = {
+    '백(White)의 차례입니다': "White's Turn",
+    '흑(Black)의 차례입니다': "Black's Turn",
+    '백(White)의 차례 (체크 상태!)': "White's Turn (Check!)",
+    '흑(Black)의 차례 (체크 상태!)': "Black's Turn (Check!)",
+    '체크메이트! 백(White) 승리!': 'Checkmate! White Wins!',
+    '체크메이트! 흑(Black) 승리!': 'Checkmate! Black Wins!',
+    '스테일메이트! 무승부입니다.': 'Stalemate! Draw.',
+    '게임 초기화': 'Reset Game',
+    '소리 켜짐': 'Sound On',
+    '소리 꺼짐': 'Sound Off',
+    '규칙 설명': 'How to Play'
+  };
+
+  // 역방향(영어 -> 한국어) 사전 자동 생성
+  const reverseDict = Object.fromEntries(Object.entries(dict).map(([k, v]) => [v, k]));
+
+  // 화면 내 텍스트 노드를 찾아 변환하는 함수
+  function applyLanguage(lang) {
+    const map = lang === 'en' ? dict : reverseDict;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+    let node;
+    while ((node = walker.nextNode())) {
+      const trimmed = node.nodeValue.trim();
+      if (map[trimmed]) {
+        node.nodeValue = node.nodeValue.replace(trimmed, map[trimmed]);
+      }
+    }
+    const btn = document.getElementById('lang-toggle');
+    if (btn) btn.innerText = lang === 'en' ? '🌐 한국어 (KR)' : '🌐 English (EN)';
+  }
+
+  // 상태 표시줄(#status)처럼 게임 진행 중 동적으로 바뀌는 문구도 즉시 번역
+  const observer = new MutationObserver(() => {
+    if (currentLang === 'en') applyLanguage('en');
+  });
+  observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+
+  // 버튼 클릭 시 언어 전환
+  document.getElementById('lang-toggle').addEventListener('click', () => {
+    currentLang = currentLang === 'en' ? 'ko' : 'en';
+    applyLanguage(currentLang);
+  });
+
+  // 페이지 로드 시 영어로 초기화
+  window.addEventListener('DOMContentLoaded', () => applyLanguage('en'));
+})();
  
 </script>
 </body>
