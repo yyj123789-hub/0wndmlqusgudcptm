@@ -572,7 +572,7 @@ function getPseudoMoves(b, r, c, checkCastle = true) {
   const diag = [{r:-1,c:-1},{r:-1,c:1},{r:1,c:-1},{r:1,c:1}];
   const jumps = [{r:-2,c:-1},{r:-2,c:1},{r:-1,c:-2},{r:-1,c:2},{r:1,c:-2},{r:1,c:2},{r:2,c:-1},{r:2,c:1}];
 
-  if (currentVariant === 'vB') {
+ if (currentVariant === 'vB' && p.type === 'N') {
     for (const j of jumps) {
       const nr = r + j.r, nc = c + j.c;
       if (inBounds(nr, nc)) {
@@ -699,6 +699,11 @@ function execMove(b, fr, fc, m, promoType = 'Q') {
     }
   } else if (currentVariant === 'vA' && p.type === 'P' && m.absorbType) {
     nb[m.toR][m.toC].type = m.absorbType;
+  } else if (currentVariant === 'vB' && p.type === 'N' && !p.isKingKnight) {
+    // 킹 올 나이트 체스: 일반 나이트가 반대편 끝 행(백: r=0, 흑: r=7) 도착 시 프로모션
+    if ((p.color === 'w' && m.toR === 0) || (p.color === 'b' && m.toR === 7)) {
+      nb[m.toR][m.toC].type = promoType;
+    }
   }
   return nb;
 }
@@ -781,7 +786,8 @@ function showPromotionModal(color, fr, fc, move) {
   const modal = document.getElementById('promo-modal');
   const choices = document.getElementById('promo-choices');
   choices.innerHTML = '';
-  ['Q', 'R', 'B', 'N'].forEach(type => {
+  const promoList = currentVariant === 'vB' ? ['Q', 'R', 'B'] : ['Q', 'R', 'B', 'N'];
+  promoList.forEach(type => {
     const btn = document.createElement('button');
     btn.className = 'promo-btn ' + (color === 'w' ? 'white-piece' : 'black-piece');
     const spriteUrl = CUSTOM_SPRITES[color][type];
@@ -806,11 +812,43 @@ function applyMoveAndAdvance(fr, fc, move, promoType = 'Q', isRemote = false) {
   const isV1Promo = currentVariant === 'v1' && p.type === 'P' && (
     (p.color === 'w' && (move.toR === 0 || move.toC === 7)) || (p.color === 'b' && (move.toR === 7 || move.toC === 0))
   );
+  const isVBPromo = currentVariant === 'vB' && p.type === 'N' && !p.isKingKnight && (
+    (p.color === 'w' && move.toR === 0) || (p.color === 'b' && move.toR === 7)
+  );
 
-  if (!isRemote && isV1Promo && !(gameMode === 'ai' && p.color === 'b')) {
+  if (!isRemote && (isV1Promo || isVBPromo) && !(gameMode === 'ai' && p.color === 'b')) {
     showPromotionModal(p.color, fr, fc, move);
     return;
   }
+
+  moveHistory.push({ board: cloneBoard(board), turn, movedFlags: { ...movedFlags } });
+
+  if (p.type === 'K') movedFlags[p.color === 'w' ? 'wK' : 'bK'] = true;
+  else if (p.type === 'R') {
+    if (currentVariant === 'v1') {
+      if (fr === 6 && fc === 0) movedFlags.wR_a2 = true;
+      if (fr === 7 && fc === 1) movedFlags.wR_b1 = true;
+      if (fr === 0 && fc === 6) movedFlags.bR_g8 = true;
+      if (fr === 1 && fc === 7) movedFlags.bR_h7 = true;
+    } else if (currentVariant === 'vA') {
+      if (fr === 6 && fc === 0) movedFlags.wR_a2 = true;
+      if (fr === 6 && fc === 7) movedFlags.wR_h2 = true;
+      if (fr === 1 && fc === 0) movedFlags.bR_a7 = true;
+      if (fr === 1 && fc === 7) movedFlags.bR_h7 = true;
+    }
+  }
+  if (move.castleSwap) {
+    if (p.color === 'w') { if (move.toR === 6 && move.toC === 0) movedFlags.wR_a2 = true; if (move.toR === 7 && move.toC === 1) movedFlags.wR_b1 = true; }
+    else { if (move.toR === 0 && move.toC === 6) movedFlags.bR_g8 = true; if (move.toR === 1 && move.toC === 7) movedFlags.bR_h7 = true; }
+  }
+
+  if (!isRemote && gameMode === 'online' && conn && conn.open) {
+    conn.send({ type: 'move', fr, fc, move, promoType });
+  }
+
+  board = execMove(board, fr, fc, move, promoType);
+  finishTurnAfterMove(move.captures.length > 0);
+}
 
   moveHistory.push({ board: cloneBoard(board), turn, movedFlags: { ...movedFlags } });
 
@@ -1050,13 +1088,14 @@ function renderRules() {
     ];
   } else if (currentVariant === 'vB') {
     title.innerText = '숨겨진 왕 체스 규칙';
-    note.innerHTML = '• <b>비밀 지정:</b> 시작 전 16개 중 1개를 킹 나이트로 지정합니다.<br>• <b>체크메이트 알림:</b> 어느 쪽이든 체크메이트 상태가 되면 양측에 알림만 뜹니다. 상대 킹 나이트를 직접 잡으면 승리!';
+   note.innerHTML = '• <b>비밀 지정:</b> 시작 전 16개 중 1개를 킹 나이트로 지정합니다.<br>• <b>나이트 프로모션:</b> 일반 나이트가 반대편 끝 줄(8행/1행)에 도착하면 퀸·룩·비숍 중 하나로 승진합니다. (킹 나이트는 승진 불가)<br>• <b>체크메이트 알림:</b> 체크메이트 발생 시 양측에 알림만 뜨며, 상대 킹 나이트를 직접 잡으면 승리!';
     rules = [
-      { name: '일반 나이트', color: 'w', type: 'N', desc: '직선 1칸 + 대각선 1칸 (L자 형태 이동 및 포획)', moves: [[0,1],[0,3],[1,0],[1,4],[3,0],[3,4],[4,1],[4,3]], caps: [] },
-      { name: '킹 나이트 👑', color: 'b', type: 'N', desc: '행마법은 동일하지만 잡히면 즉시 패배하는 핵심 기물', moves: [[0,1],[0,3],[1,0],[1,4],[3,0],[3,4],[4,1],[4,3]], caps: [] }
+      { name: '일반 나이트', color: 'w', type: 'N', desc: 'L자 도약 이동 · 반대편 끝 줄 도달 시 Q/R/B 승진 가능', moves: [[0,1],[0,3],[1,0],[1,4],[3,0],[3,4],[4,1],[4,3]], caps: [] },
+      { name: '킹 나이트 👑', color: 'b', type: 'N', desc: '잡히면 즉시 패배하는 핵심 기물 (승진 불가)', moves: [[0,1],[0,3],[1,0],[1,4],[3,0],[3,4],[4,1],[4,3]], caps: [] },
+      { name: '승진: 퀸', color: 'w', type: 'Q', desc: '승진 시 상하좌우 및 대각선 끝까지 이동', moves: [[0,2],[1,2],[3,2],[4,2],[2,0],[2,1],[2,3],[2,4],[0,0],[1,1],[3,3],[4,4],[0,4],[1,3],[3,1],[4,0]], caps: [] },
+      { name: '승진: 룩 / 비숍', color: 'w', type: 'R', desc: '승진 시 직선(룩) 또는 대각선(비숍) 끝까지 이동', moves: [[0,2],[1,2],[3,2],[4,2],[2,0],[2,1],[2,3],[2,4]], caps: [] }
     ];
   }
-
   rules.forEach(rule => {
     const card = document.createElement('div'); card.className = 'rule-card';
     const pieceBadge = getRulePieceBadge(rule.color, rule.type);
