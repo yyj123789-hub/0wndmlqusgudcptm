@@ -128,10 +128,8 @@
 </style>
 </head>
 <body>
- <!-- 우측 상단 언어 전환 버튼 -->
-<!--<button id="lang-toggle" style="position: fixed; top: 16px; right: 16px; z-index: 9999; background: #34495e; color: #fff; border: 1px solid rgba(255,255,255,0.25); padding: 6px 12px; border-radius: 6px; font-size: 13px; cursor: pointer; font-weight: bold;">
-  🌐 한국어 (KR)
-</button>-->
+<!-- 전역 언어 전환 버튼 (타이틀 & 선택 화면 우측 상단) -->
+<button id="global-lang-btn" class="lang-btn" style="position:fixed; top:14px; right:16px; z-index:90;" onclick="toggleLanguage()">🌐 한국어</button>
 
 <audio id="bgm" src="tunetank-christmas-jazz-christmas-holiday-347485.mp3" loop preload="auto"></audio>
 
@@ -152,8 +150,8 @@
       <img src="wN.png" alt="N" onerror="this.outerHTML='<span>♘</span>'">
       <img src="wP.png" alt="P" onerror="this.outerHTML='<span>♙</span>'">
     </div>
-    <h1>변형 체스 아케이드</h1>
-    <p>기존 체스의 틀을 깬 3가지 독창적인 변형 체스 컬렉션!<br>혼자서 AI와 대결하거나, 친구와 온라인·로컬 대전을 즐겨보세요.</p>
+    <h1 id="title-heading">Variant Chess Arcade</h1>
+    <p id="title-desc">Break the rules with 3 unique chess variants!<br>Challenge the AI solo or play with friends online & locally.</p>
     <button class="start-btn" onclick="startGameFromTitle()">▶ GAME START</button>
   </div>
 </div>
@@ -161,8 +159,8 @@
 <!-- Scene 2: 변형 체스 선택 -->
 <div id="scene-select" class="scene">
   <div class="select-header">
-    <h2>변형 체스 모드 선택</h2>
-    <p>플레이할 변형 체스 규칙을 선택하세요</p>
+    <h2 id="select-heading">Select Chess Variant</h2>
+    <p id="select-sub">Choose a variant rule set to play</p>
   </div>
   <div class="variant-grid">
     <div class="variant-card" onclick="selectVariant('v1')">
@@ -172,14 +170,14 @@
           <span class="diamond-badge">◇</span>
           <img src="wR.png" alt="Rook" onerror="this.outerHTML='<span>♖</span>'">
         </div>
-        <h3>45도 변형 체스</h3>
-        <ul>
-          <li>체스판 전체가 45도 기울어진 마름모 전장</li>
-          <li>룩·비숍의 위치와 직선/대각선 행마가 반전</li>
-          <li>폰은 위쪽 꼭짓점 전진 및 대각선 앞 포획</li>
+        <h3 id="v1-card-title">Diamond 45° Chess</h3>
+        <ul id="v1-card-list">
+          <li>45-degree tilted diamond battlefield</li>
+          <li>Rooks & Bishops swap positions and orthogonal/diagonal moves</li>
+          <li>Pawns advance toward the top corner and capture diagonally forward</li>
         </ul>
       </div>
-      <button class="play-variant-btn">이 모드로 플레이</button>
+      <button class="play-variant-btn" id="v1-play-btn">Play This Mode</button>
     </div>
 
     <div class="variant-card" onclick="selectVariant('vA')">
@@ -190,14 +188,14 @@
           <span style="font-size:24px; color:#f39c12;">⇄</span>
           <img src="wQ.png" alt="Queen" onerror="this.outerHTML='<span>♕</span>'">
         </div>
-        <h3>앞뒤가 다른 체스</h3>
-        <ul>
-          <li>1행에 폰 8개, 2행에 주요 기물 배치</li>
-          <li>폰이 대각선으로 전진하고 정면 1칸으로 공격</li>
-          <li>폰이 적 기물을 잡으면 해당 기물로 즉시 변신!</li>
+        <h3 id="vA-card-title">Inverted Front Chess</h3>
+        <ul id="vA-card-list">
+          <li>8 Pawns on the 1st rank, major pieces on the 2nd rank</li>
+          <li>Pawns move diagonally forward and capture straight ahead</li>
+          <li>Pawns transform into the captured piece immediately!</li>
         </ul>
       </div>
-      <button class="play-variant-btn">이 모드로 플레이</button>
+      <button class="play-variant-btn" id="vA-play-btn">Play This Mode</button>
     </div>
 
     <div class="variant-card" onclick="selectVariant('vB')">
@@ -207,14 +205,14 @@
           <img src="bN.png" alt="Knight" onerror="this.outerHTML='<span>♞</span>'">
           <span style="font-size:28px;">👑</span>
         </div>
-        <h3>숨겨진 왕 체스</h3>
-        <ul>
-          <li>16개의 모든 기물이 나이트('L'자)로만 이동</li>
-          <li>시작 전 내 말 중 하나를 '킹 나이트'로 비밀 지정</li>
-          <li>상대에게 정체를 들키지 않고 적 킹 나이트를 포획!</li>
+        <h3 id="vB-card-title">Hidden King Knights</h3>
+        <ul id="vB-card-list">
+          <li>All 16 pieces start and move like Knights ('L'-shape)</li>
+          <li>Secretly designate one Knight as your 'King Knight' before start</li>
+          <li>Capture the opponent's hidden King Knight to win!</li>
         </ul>
       </div>
-      <button class="play-variant-btn">이 모드로 플레이</button>
+      <button class="play-variant-btn" id="vB-play-btn">Play This Mode</button>
     </div>
   </div>
 </div>
@@ -222,47 +220,50 @@
 <!-- Scene 3: 인게임 -->
 <div id="scene-game" class="scene">
   <div class="top-nav">
-    <button class="back-btn" onclick="backToSelect()">← 모드 선택</button>
-    <div id="current-variant-title" class="current-variant-title">45도 변형 체스</div>
-    <button id="btn-sound" class="sound-btn" onclick="toggleSound()">🔊 소리 켜짐</button>
+    <button id="btn-back" class="back-btn" onclick="backToSelect()">← Select Mode</button>
+    <div id="current-variant-title" class="current-variant-title">Diamond 45° Chess</div>
+    <div style="display:flex; gap:6px;">
+      <button id="btn-lang" class="sound-btn" onclick="toggleLanguage()">🌐 한국어</button>
+      <button id="btn-sound" class="sound-btn" onclick="toggleSound()">🔊 Sound ON</button>
+    </div>
   </div>
 
   <div class="main-container">
     <div class="game-section">
       <div class="controls">
-        <button id="btn-ai" class="mode-btn active" onclick="setGameMode('ai')">🤖 1인 (AI)</button>
-        <button id="btn-online" class="mode-btn" onclick="setGameMode('online')">🌐 온라인 대전</button>
-        <button id="btn-local" class="mode-btn" onclick="setGameMode('local')">👥 2인 (로컬)</button>
+        <button id="btn-ai" class="mode-btn active" onclick="setGameMode('ai')">🤖 1P (AI)</button>
+        <button id="btn-online" class="mode-btn" onclick="setGameMode('online')">🌐 Online</button>
+        <button id="btn-local" class="mode-btn" onclick="setGameMode('local')">👥 2P (Local)</button>
         <select id="ai-diff" class="diff-select" onchange="requestReset()">
-          <option value="1">AI: 쉬움</option>
-          <option value="2" selected>AI: 보통</option>
-          <option value="3">AI: 어려움</option>
+          <option value="1" id="opt-easy">AI: Easy</option>
+          <option value="2" id="opt-normal" selected>AI: Normal</option>
+          <option value="3" id="opt-hard">AI: Hard</option>
         </select>
-        <button class="reset-btn" onclick="requestReset()">초기화</button>
+        <button id="btn-reset" class="reset-btn" onclick="requestReset()">Reset</button>
       </div>
 
       <div id="online-panel" class="online-panel">
         <div class="online-row">
-          <button class="online-btn" onclick="createRoom()">방 만들기 (백)</button>
-          <input id="room-code-input" class="room-input" placeholder="방 코드 입력" maxlength="10">
-          <button class="online-btn join" onclick="joinRoom()">참가 (흑)</button>
-          <button id="copy-code-btn" class="online-btn copy" style="display:none;" onclick="copyRoomCode()">코드 복사</button>
+          <button id="btn-create-room" class="online-btn" onclick="createRoom()">Create Room (White)</button>
+          <input id="room-code-input" class="room-input" placeholder="Room Code" maxlength="10">
+          <button id="btn-join-room" class="online-btn join" onclick="joinRoom()">Join (Black)</button>
+          <button id="copy-code-btn" class="online-btn copy" style="display:none;" onclick="copyRoomCode()">Copy Code</button>
         </div>
-        <div id="online-info" class="online-info">방을 만들거나 상대방의 방 코드를 입력하세요.</div>
+        <div id="online-info" class="online-info">Create a room or enter an opponent's room code.</div>
       </div>
 
-      <div id="status">백(White)의 차례입니다</div>
+      <div id="status">White's Turn</div>
       <div id="board-wrapper" class="board-wrapper"><div id="board"></div></div>
 
       <div class="bottom-controls">
-        <button id="btn-undo" class="action-btn" onclick="undoMove()">↩ 한 수 무르기 (<span id="undo-count">2</span>)</button>
-        <button id="btn-hint" class="action-btn" onclick="showAIHint()">💡 AI 힌트 (<span id="hint-count">2</span>)</button>
-        <button id="btn-rules" class="rules-toggle-btn" onclick="toggleRules()">📜 체스 규칙 보기</button>
+        <button id="btn-undo" class="action-btn" onclick="undoMove()">↩ Undo (<span id="undo-count">2</span>)</button>
+        <button id="btn-hint" class="action-btn" onclick="showAIHint()">💡 AI Hint (<span id="hint-count">2</span>)</button>
+        <button id="btn-rules" class="rules-toggle-btn" onclick="toggleRules()">📜 Chess Rules</button>
       </div>
     </div>
 
     <div id="rules-panel" class="rules-panel">
-      <h2 id="rules-panel-title">기물 이동 규칙</h2>
+      <h2 id="rules-panel-title">Piece Movement Rules</h2>
       <div class="rule-grid" id="rules-container"></div>
       <div id="special-rule-note" class="special-rule-note"></div>
     </div>
@@ -271,11 +272,11 @@
 
 <div id="promo-modal" class="promo-overlay">
   <div class="promo-box">
-    <h3>승진할 기물을 선택하세요</h3>
+    <h3 id="promo-title">Choose a piece for promotion</h3>
     <div id="promo-choices" class="promo-choices"></div>
   </div>
 </div>
-
+ 
 <script>
 const SYMBOLS = { w: { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙' }, b: { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' } };
 
@@ -285,6 +286,213 @@ const CUSTOM_SPRITES = {
 };
 
 const PIECE_VALUES = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 20000 };
+
+let currentLang = 'en'; // 기본 모드: 영어 ('en' | 'ko')
+
+const I18N = {
+  en: {
+    langBtn: '🌐 한국어',
+    titleHeading: 'Variant Chess Arcade',
+    titleDesc: 'Break the rules with 3 unique chess variants!<br>Challenge the AI solo or play with friends online & locally.',
+    selectHeading: 'Select Chess Variant',
+    selectSub: 'Choose a variant rule set to play',
+    playBtn: 'Play This Mode',
+    variants: {
+      v1: {
+        name: 'Diamond 45° Chess',
+        badge: 'VARIANT 01 · Diamond 45° Chess',
+        list: [
+          '45-degree tilted diamond battlefield',
+          'Rooks & Bishops swap positions and orthogonal/diagonal moves',
+          'Pawns advance toward the top corner and capture diagonally forward'
+        ]
+      },
+      vA: {
+        name: 'Inverted Front Chess',
+        badge: 'VARIANT 02 · Inverted Front Chess',
+        list: [
+          '8 Pawns on the 1st rank, major pieces on the 2nd rank',
+          'Pawns move diagonally forward and capture straight ahead',
+          'Pawns transform into the captured piece immediately!'
+        ]
+      },
+      vB: {
+        name: 'Hidden King Knights',
+        badge: 'VARIANT 03 · Hidden King Knights',
+        list: [
+          "All 16 pieces start and move like Knights ('L'-shape)",
+          "Secretly designate one Knight as your 'King Knight' before start",
+          "Capture the opponent's hidden King Knight to win!"
+        ]
+      }
+    },
+    backBtn: '← Select Mode',
+    soundOn: '🔊 Sound ON',
+    soundOff: '🔇 Sound OFF',
+    modeAI: '🤖 1P (AI)',
+    modeOnline: '🌐 Online',
+    modeLocal: '👥 2P (Local)',
+    diffEasy: 'AI: Easy',
+    diffNormal: 'AI: Normal',
+    diffHard: 'AI: Hard',
+    resetBtn: 'Reset',
+    createRoom: 'Create Room (White)',
+    roomPlaceholder: 'Room Code',
+    joinRoom: 'Join (Black)',
+    copyCode: 'Copy Code',
+    onlineDefault: "Create a room or enter an opponent's room code.",
+    undoBtn: '↩ Undo',
+    hintBtn: '💡 AI Hint',
+    rulesShow: '📜 Chess Rules',
+    rulesHide: '✖ Close Rules',
+    promoTitle: 'Choose a piece for promotion',
+    aiThinking: '🤖 Computer (Black) is thinking...',
+    pickOnlineWait: '⏳ Waiting for opponent to select their King Knight...',
+    pickOnlineSelf: '👑 Click one of your Knights to designate as your [King Knight]!',
+    pickWhite: '👑 White: Click a Knight to set as your secret [King Knight]!',
+    pickBlack: '👑 Black: Click a Knight to set as your secret [King Knight]!',
+    pickAlertBlack: 'White King Knight selected! Pass the screen to Black to choose.',
+    vbWinBlack: "🏆 White's King Knight captured! Black Wins!",
+    vbWinWhite: "🏆 Black's King Knight captured! White Wins!",
+    vbCheckmateAlert: '⚠️ Checkmate position detected!',
+    checkmateWin: (winner) => `Checkmate! ${winner} Wins!`,
+    stalemate: 'Stalemate! Draw.',
+    inCheck: (name) => `${name} — In Check!`,
+    turnText: (name) => `${name}'s Turn`,
+    whiteName: 'White',
+    blackName: 'Black',
+    playerWhite: 'Player (White)',
+    cpuBlack: 'Computer (Black)',
+    yourTurn: (c) => `Your Turn (${c})`,
+    oppTurn: (c) => `Opponent's Turn (${c})`
+  },
+  ko: {
+    langBtn: '🌐 English',
+    titleHeading: '변형 체스 아케이드',
+    titleDesc: '기존 체스의 틀을 깬 3가지 독창적인 변형 체스 컬렉션!<br>혼자서 AI와 대결하거나, 친구와 온라인·로컬 대전을 즐겨보세요.',
+    selectHeading: '변형 체스 모드 선택',
+    selectSub: '플레이할 변형 체스 규칙을 선택하세요',
+    playBtn: '이 모드로 플레이',
+    variants: {
+      v1: {
+        name: '45도 변형 체스',
+        badge: 'VARIANT 01 · 45도 변형 체스',
+        list: [
+          '체스판 전체가 45도 기울어진 마름모 전장',
+          '룩·비숍의 위치와 직선/대각선 행마가 반전',
+          '폰은 위쪽 꼭짓점 전진 및 대각선 앞 포획'
+        ]
+      },
+      vA: {
+        name: '앞뒤가 다른 체스',
+        badge: 'VARIANT 02 · 앞뒤가 다른 체스',
+        list: [
+          '1행에 폰 8개, 2행에 주요 기물 배치',
+          '폰이 대각선으로 전진하고 정면 1칸으로 공격',
+          '폰이 적 기물을 잡으면 해당 기물로 즉시 변신!'
+        ]
+      },
+      vB: {
+        name: '숨겨진 왕 체스',
+        badge: 'VARIANT 03 · 숨겨진 왕 체스',
+        list: [
+          "16개의 모든 기물이 나이트('L'자)로만 이동",
+          "시작 전 내 말 중 하나를 '킹 나이트'로 비밀 지정",
+          '상대에게 정체를 들키지 않고 적 킹 나이트를 포획!'
+        ]
+      }
+    },
+    backBtn: '← 모드 선택',
+    soundOn: '🔊 소리 켜짐',
+    soundOff: '🔇 소리 꺼짐',
+    modeAI: '🤖 1인 (AI)',
+    modeOnline: '🌐 온라인 대전',
+    modeLocal: '👥 2인 (로컬)',
+    diffEasy: 'AI: 쉬움',
+    diffNormal: 'AI: 보통',
+    diffHard: 'AI: 어려움',
+    resetBtn: '초기화',
+    createRoom: '방 만들기 (백)',
+    roomPlaceholder: '방 코드 입력',
+    joinRoom: '참가 (흑)',
+    copyCode: '코드 복사',
+    onlineDefault: '방을 만들거나 상대방의 방 코드를 입력하세요.',
+    undoBtn: '↩ 한 수 무르기',
+    hintBtn: '💡 AI 힌트',
+    rulesShow: '📜 체스 규칙 보기',
+    rulesHide: '✖ 체스 규칙 닫기',
+    promoTitle: '승진할 기물을 선택하세요',
+    aiThinking: '🤖 컴퓨터(흑)가 수를 고민 중...',
+    pickOnlineWait: '⏳ 상대방이 [킹 나이트]를 지정할 때까지 대기 중...',
+    pickOnlineSelf: '👑 내 나이트 중 하나를 클릭해 [킹 나이트]로 지정하세요!',
+    pickWhite: '👑 백(White): [킹 나이트]로 삼을 말을 클릭하세요!',
+    pickBlack: '👑 흑(Black): [킹 나이트]로 삼을 말을 클릭하세요!',
+    pickAlertBlack: '백(White)의 킹 나이트 지정 완료! 화면을 넘겨 흑(Black)의 킹 나이트를 지정하세요.',
+    vbWinBlack: '🏆 백의 킹 나이트 포획! 흑(Black) 승리!',
+    vbWinWhite: '🏆 흑의 킹 나이트 포획! 백(White) 승리!',
+    vbCheckmateAlert: '⚠️ 체크메이트 상태 발생!',
+    checkmateWin: (winner) => `체크메이트! ${winner} 승리!`,
+    stalemate: '스테일메이트! 무승부입니다.',
+    inCheck: (name) => `${name} — 체크 상태!`,
+    turnText: (name) => `${name}의 차례입니다`,
+    whiteName: '백(White)',
+    blackName: '흑(Black)',
+    playerWhite: '플레이어(백)',
+    cpuBlack: '컴퓨터(흑)',
+    yourTurn: (c) => `내 차례 (${c})`,
+    oppTurn: (c) => `상대 차례 (${c})`
+  }
+};
+
+function toggleLanguage() {
+  currentLang = currentLang === 'en' ? 'ko' : 'en';
+  playSound('move');
+  applyLanguage();
+}
+
+function applyLanguage() {
+  const t = I18N[currentLang];
+  document.getElementById('global-lang-btn').innerText = t.langBtn;
+  document.getElementById('btn-lang').innerText = t.langBtn;
+
+  // Scene 1 & 2
+  document.getElementById('title-heading').innerText = t.titleHeading;
+  document.getElementById('title-desc').innerHTML = t.titleDesc;
+  document.getElementById('select-heading').innerText = t.selectHeading;
+  document.getElementById('select-sub').innerText = t.selectSub;
+
+  ['v1', 'vA', 'vB'].forEach(v => {
+    document.getElementById(`${v}-card-title`).innerText = t.variants[v].name;
+    document.getElementById(`${v}-card-list`).innerHTML = t.variants[v].list.map(li => `<li>${li}</li>`).join('');
+    document.getElementById(`${v}-play-btn`).innerText = t.playBtn;
+  });
+
+  // Scene 3 상단 및 컨트롤
+  document.getElementById('btn-back').innerText = t.backBtn;
+  document.getElementById('current-variant-title').innerText = t.variants[currentVariant].badge;
+  document.getElementById('btn-sound').innerText = soundEnabled ? t.soundOn : t.soundOff;
+  document.getElementById('btn-ai').innerText = t.modeAI;
+  document.getElementById('btn-online').innerText = t.modeOnline;
+  document.getElementById('btn-local').innerText = t.modeLocal;
+  document.getElementById('opt-easy').innerText = t.diffEasy;
+  document.getElementById('opt-normal').innerText = t.diffNormal;
+  document.getElementById('opt-hard').innerText = t.diffHard;
+  document.getElementById('btn-reset').innerText = t.resetBtn;
+
+  document.getElementById('btn-create-room').innerText = t.createRoom;
+  document.getElementById('room-code-input').placeholder = t.roomPlaceholder;
+  document.getElementById('btn-join-room').innerText = t.joinRoom;
+  document.getElementById('copy-code-btn').innerText = t.copyCode;
+  if (!conn && !currentRoomCode) document.getElementById('online-info').innerText = t.onlineDefault;
+
+  const isRulesOpen = document.getElementById('rules-panel').classList.contains('open');
+  document.getElementById('btn-rules').innerText = isRulesOpen ? t.rulesHide : t.rulesShow;
+  document.getElementById('promo-title').innerText = t.promoTitle;
+
+  updateHelperButtons();
+  updateStatus();
+  renderRules();
+}
 
 let currentVariant = 'v1';
 let gameMode = 'ai';
@@ -356,28 +564,23 @@ function startGameFromTitle() {
 function showScene(id) {
   document.querySelectorAll('.scene').forEach(el => el.classList.remove('active'));
   document.getElementById(id).classList.add('active');
+  // 인게임 화면에서는 상단 바 내부 버튼을 쓰고, 타이틀/선택 화면에서는 우측 상단 전역 버튼을 표시
+  document.getElementById('global-lang-btn').style.display = (id === 'scene-game') ? 'none' : 'inline-block';
 }
 
 function selectVariant(v) {
   playSound('move');
   currentVariant = v;
-  const titles = {
-    v1: 'VARIANT 01 · 45도 변형 체스',
-    vA: 'VARIANT 02 · 앞뒤가 다른 체스',
-    vB: 'VARIANT 03 · 숨겨진 왕 체스'
-  };
-  document.getElementById('current-variant-title').innerText = titles[v];
-
   const bw = document.getElementById('board-wrapper');
   const bd = document.getElementById('board');
   if (v === 'v1') { bw.classList.add('rotated-wrapper'); bd.classList.add('rotated'); }
   else { bw.classList.remove('rotated-wrapper'); bd.classList.remove('rotated'); }
 
-  renderRules();
+  applyLanguage();
   showScene('scene-game');
   initGame();
 }
-
+ 
 function backToSelect() {
   cleanupPeer();
   showScene('scene-select');
@@ -470,10 +673,11 @@ function requestReset() {
 }
 
 function updateHelperButtons() {
+  const t = I18N[currentLang];
   const undoBtn = document.getElementById('btn-undo');
   const hintBtn = document.getElementById('btn-hint');
-  document.getElementById('undo-count').innerText = undoLeft;
-  document.getElementById('hint-count').innerText = hintLeft;
+  undoBtn.innerHTML = `${t.undoBtn} (<span id="undo-count">${undoLeft}</span>)`;
+  hintBtn.innerHTML = `${t.hintBtn} (<span id="hint-count">${hintLeft}</span>)`;
 
   const canUndo = gameMode !== 'online' && setupPhase === 'none' && !aiThinking && moveHistory.length > 0 && undoLeft > 0;
   const canHint = setupPhase === 'none' && !gameOver && !aiThinking && hintLeft > 0 && (gameMode !== 'online' || turn === myOnlineColor);
@@ -965,44 +1169,47 @@ function isCheckmateState(color) {
 }
 
 function updateStatus() {
+  const t = I18N[currentLang];
   const st = document.getElementById('status');
+  if (aiThinking) { st.innerText = t.aiThinking; updateHelperButtons(); return; }
+
   if (setupPhase !== 'none') {
     if (gameMode === 'online') {
       st.innerText = (setupPhase === 'w_pick' && myOnlineColor === 'w') || (setupPhase === 'b_pick' && myOnlineColor === 'b')
-        ? '👑 내 나이트 중 하나를 클릭해 [킹 나이트]로 지정하세요!'
-        : '⏳ 상대방이 [킹 나이트]를 지정할 때까지 대기 중...';
+        ? t.pickOnlineSelf : t.pickOnlineWait;
     } else {
-      st.innerText = setupPhase === 'w_pick'
-        ? '👑 백(White): [킹 나이트]로 삼을 말을 클릭하세요!'
-        : '👑 흑(Black): [킹 나이트]로 삼을 말을 클릭하세요!';
+      st.innerText = setupPhase === 'w_pick' ? t.pickWhite : t.pickBlack;
     }
     updateHelperButtons();
     return;
   }
 
   if (currentVariant === 'vB') {
-    if (!findKingPos(board, 'w')) { gameOver = true; st.innerText = '🏆 백의 킹 나이트 포획! 흑(Black) 승리!'; updateHelperButtons(); return; }
-    if (!findKingPos(board, 'b')) { gameOver = true; st.innerText = '🏆 흑의 킹 나이트 포획! 백(White) 승리!'; updateHelperButtons(); return; }
+    if (!findKingPos(board, 'w')) { gameOver = true; st.innerText = t.vbWinBlack; updateHelperButtons(); return; }
+    if (!findKingPos(board, 'b')) { gameOver = true; st.innerText = t.vbWinWhite; updateHelperButtons(); return; }
   }
 
   const chk = isKingInCheck(board, turn);
-  let name = turn === 'w' ? '백(White)' : '흑(Black)';
-  if (gameMode === 'ai') name = turn === 'w' ? '플레이어(백)' : '컴퓨터(흑)';
-  else if (gameMode === 'online') name = (turn === myOnlineColor) ? `내 차례 (${turn === 'w' ? '백' : '흑'})` : `상대 차례 (${turn === 'w' ? '백' : '흑'})`;
+  let name = turn === 'w' ? t.whiteName : t.blackName;
+  if (gameMode === 'ai') name = turn === 'w' ? t.playerWhite : t.cpuBlack;
+  else if (gameMode === 'online') {
+    const cLabel = turn === 'w' ? t.whiteName : t.blackName;
+    name = (turn === myOnlineColor) ? t.yourTurn(cLabel) : t.oppTurn(cLabel);
+  }
 
   if (currentVariant === 'vB') {
     const wMate = isCheckmateState('w'), bMate = isCheckmateState('b');
-    st.innerText = (wMate || bMate) ? `⚠️ 체크메이트 상태 발생! — ${name}입니다` : `${name}입니다`;
+    st.innerText = (wMate || bMate) ? `${t.vbCheckmateAlert} — ${t.turnText(name)}` : t.turnText(name);
     updateHelperButtons();
     return;
   }
 
   if (getAllLegalMovesForBoard(board, turn).length === 0) {
     gameOver = true;
-    const winner = (turn === 'w') ? '흑(Black)' : '백(White)';
-    st.innerText = chk ? `체크메이트! ${winner} 승리!` : '스테일메이트! 무승부입니다.';
+    const winner = (turn === 'w') ? t.blackName : t.whiteName;
+    st.innerText = chk ? t.checkmateWin(winner) : t.stalemate;
   } else {
-    st.innerText = chk ? `${name} — 체크 상태!` : `${name}입니다`;
+    st.innerText = chk ? t.inCheck(name) : t.turnText(name);
   }
   updateHelperButtons();
 }
@@ -1062,12 +1269,22 @@ function renderRules() {
   const note = document.getElementById('special-rule-note');
   const title = document.getElementById('rules-panel-title');
   container.innerHTML = '';
+  const isEn = currentLang === 'en';
 
   let rules = [];
   if (currentVariant === 'v1') {
-    title.innerText = '45도 변형 체스 이동 규칙';
-    note.innerHTML = '• <b>캐슬링:</b> 킹(a1)이 인접한 룩(a2/b1)과 자리를 맞교환합니다.<br>• <b>프로모션:</b> 폰이 상대 끝변 도달 시 Q/R/B/N 중 선택 승진.';
-    rules = [
+    title.innerText = isEn ? 'Diamond 45° Chess Rules' : '45도 변형 체스 이동 규칙';
+    note.innerHTML = isEn
+      ? '• <b>Castling:</b> King (a1) swaps places with an adjacent unmoved Rook (a2/b1).<br>• <b>Promotion:</b> Pawns reaching the far edges promote to Q/R/B/N.'
+      : '• <b>캐슬링:</b> 킹(a1)이 인접한 룩(a2/b1)과 자리를 맞교환합니다.<br>• <b>프로모션:</b> 폰이 상대 끝변 도달 시 Q/R/B/N 중 선택 승진.';
+    rules = isEn ? [
+      { name: 'King', color: 'w', type: 'K', desc: '1 step in any direction (swaps with adjacent Rook to castle)', moves: [[1,1],[1,2],[1,3],[2,1],[2,3],[3,1],[3,2],[3,3]], caps: [] },
+      { name: 'Queen', color: 'w', type: 'Q', desc: 'Slides any distance orthogonally or diagonally', moves: [[0,2],[1,2],[3,2],[4,2],[2,0],[2,1],[2,3],[2,4],[0,0],[1,1],[3,3],[4,4],[0,4],[1,3],[3,1],[4,0]], caps: [] },
+      { name: 'Rook (Alt)', color: 'w', type: 'R', desc: 'Slides toward the 4 diamond corners (vertical/horizontal)', moves: [[0,0],[1,1],[3,3],[4,4],[0,4],[1,3],[3,1],[4,0]], caps: [] },
+      { name: 'Bishop (Alt)', color: 'w', type: 'B', desc: 'Slides parallel to the 4 diamond edges', moves: [[0,2],[1,2],[3,2],[4,2],[2,0],[2,1],[2,3],[2,4]], caps: [] },
+      { name: 'Knight', color: 'w', type: 'N', desc: "Jumps in an 'L'-shape over pieces", moves: [[0,1],[0,3],[1,0],[1,4],[3,0],[3,4],[4,1],[4,3]], caps: [] },
+      { name: 'Pawn (Alt)', color: 'w', type: 'P', desc: '1 step toward top corner / captures diagonally forward', moves: [[1,3]], caps: [[1,2],[2,3]] }
+    ] : [
       { name: '킹', color: 'w', type: 'K', desc: '모든 방향 1칸 (인접 룩과 자리교환 캐슬링)', moves: [[1,1],[1,2],[1,3],[2,1],[2,3],[3,1],[3,2],[3,3]], caps: [] },
       { name: '퀸', color: 'w', type: 'Q', desc: '상하좌우 및 대각선 끝까지 이동', moves: [[0,2],[1,2],[3,2],[4,2],[2,0],[2,1],[2,3],[2,4],[0,0],[1,1],[3,3],[4,4],[0,4],[1,3],[3,1],[4,0]], caps: [] },
       { name: '룩 (변형)', color: 'w', type: 'R', desc: '마름모 꼭짓점(상·하·좌·우 직선) 끝까지', moves: [[0,0],[1,1],[3,3],[4,4],[0,4],[1,3],[3,1],[4,0]], caps: [] },
@@ -1076,9 +1293,18 @@ function renderRules() {
       { name: '폰 (변형)', color: 'w', type: 'P', desc: '위쪽 꼭짓점 1칸 전진 / 대각선 앞 포획', moves: [[1,3]], caps: [[1,2],[2,3]] }
     ];
   } else if (currentVariant === 'vA') {
-    title.innerText = '앞뒤가 다른 체스 이동 규칙';
-    note.innerHTML = '• <b>흡수 승진:</b> 폰이 적의 Q/R/B/N을 정면으로 잡으면 해당 기물로 즉시 변신합니다. (앙파상 없음)<br>• <b>캐슬링:</b> 2행/7행에서 킹이 룩 쪽 2칸 이동.';
-    rules = [
+    title.innerText = isEn ? 'Inverted Front Chess Rules' : '앞뒤가 다른 체스 이동 규칙';
+    note.innerHTML = isEn
+      ? '• <b>Capture Promotion:</b> Capturing an enemy Q/R/B/N with a Pawn transforms it immediately into that piece. (No En Passant)<br>• <b>Castling:</b> King moves 2 squares toward a Rook on the 2nd/7th rank.'
+      : '• <b>흡수 승진:</b> 폰이 적의 Q/R/B/N을 정면으로 잡으면 해당 기물로 즉시 변신합니다. (앙파상 없음)<br>• <b>캐슬링:</b> 2행/7행에서 킹이 룩 쪽 2칸 이동.';
+    rules = isEn ? [
+      { name: 'King', color: 'w', type: 'K', desc: '1 step in any direction (castles on 2nd/7th rank)', moves: [[1,1],[1,2],[1,3],[2,1],[2,3],[3,1],[3,2],[3,3]], caps: [] },
+      { name: 'Queen', color: 'w', type: 'Q', desc: 'Slides any distance orthogonally or diagonally', moves: [[0,2],[1,2],[3,2],[4,2],[2,0],[2,1],[2,3],[2,4],[0,0],[1,1],[3,3],[4,4],[0,4],[1,3],[3,1],[4,0]], caps: [] },
+      { name: 'Rook', color: 'w', type: 'R', desc: 'Slides orthogonally any distance', moves: [[0,2],[1,2],[3,2],[4,2],[2,0],[2,1],[2,3],[2,4]], caps: [] },
+      { name: 'Bishop', color: 'w', type: 'B', desc: 'Slides diagonally any distance', moves: [[0,0],[1,1],[3,3],[4,4],[0,4],[1,3],[3,1],[4,0]], caps: [] },
+      { name: 'Knight', color: 'w', type: 'N', desc: "Jumps in an 'L'-shape", moves: [[0,1],[0,3],[1,0],[1,4],[3,0],[3,4],[4,1],[4,3]], caps: [] },
+      { name: 'Pawn (Alt)', color: 'w', type: 'P', desc: 'Moves diagonally forward (2 on 1st move) / Captures 1 step straight ahead', moves: [[1,1],[1,3],[0,0],[0,4]], caps: [[1,2]] }
+    ] : [
       { name: '킹', color: 'w', type: 'K', desc: '모든 방향 1칸 이동 (2행에서 캐슬링)', moves: [[1,1],[1,2],[1,3],[2,1],[2,3],[3,1],[3,2],[3,3]], caps: [] },
       { name: '퀸', color: 'w', type: 'Q', desc: '상하좌우 및 대각선 끝까지', moves: [[0,2],[1,2],[3,2],[4,2],[2,0],[2,1],[2,3],[2,4],[0,0],[1,1],[3,3],[4,4],[0,4],[1,3],[3,1],[4,0]], caps: [] },
       { name: '룩', color: 'w', type: 'R', desc: '상하좌우 직선 끝까지', moves: [[0,2],[1,2],[3,2],[4,2],[2,0],[2,1],[2,3],[2,4]], caps: [] },
@@ -1087,15 +1313,23 @@ function renderRules() {
       { name: '폰 (변형)', color: 'w', type: 'P', desc: '대각선 앞 1칸 전진(첫수 2칸) / 정면 1칸 공격', moves: [[1,1],[1,3],[0,0],[0,4]], caps: [[1,2]] }
     ];
   } else if (currentVariant === 'vB') {
-    title.innerText = '숨겨진 왕 체스 규칙';
-   note.innerHTML = '• <b>비밀 지정:</b> 시작 전 16개 중 1개를 킹 나이트로 지정합니다.<br>• <b>나이트 프로모션:</b> 일반 나이트가 반대편 끝 줄(8행/1행)에 도착하면 퀸·룩·비숍 중 하나로 승진합니다. (킹 나이트는 승진 불가)<br>• <b>체크메이트 알림:</b> 체크메이트 발생 시 양측에 알림만 뜨며, 상대 킹 나이트를 직접 잡으면 승리!';
-    rules = [
+    title.innerText = isEn ? 'Hidden King Knights Rules' : '숨겨진 왕 체스 규칙';
+    note.innerHTML = isEn
+      ? '• <b>Secret Designation:</b> Select 1 of your 16 Knights as your hidden King Knight before play.<br>• <b>Knight Promotion:</b> Regular Knights reaching the far rank (8th/1st) promote to Queen, Rook, or Bishop. (King Knight cannot promote)<br>• <b>Victory:</b> Checkmate alerts both players without revealing identity; capture the enemy King Knight to win!'
+      : '• <b>비밀 지정:</b> 시작 전 16개 중 1개를 킹 나이트로 지정합니다.<br>• <b>나이트 프로모션:</b> 일반 나이트가 반대편 끝 줄(8행/1행)에 도착하면 퀸·룩·비숍 중 하나로 승진합니다. (킹 나이트는 승진 불가)<br>• <b>체크메이트 알림:</b> 체크메이트 발생 시 양측에 알림만 뜨며, 상대 킹 나이트를 직접 잡으면 승리!';
+    rules = isEn ? [
+      { name: 'Regular Knight', color: 'w', type: 'N', desc: "Jumps in an 'L'-shape · Promotes to Q/R/B on the far rank", moves: [[0,1],[0,3],[1,0],[1,4],[3,0],[3,4],[4,1],[4,3]], caps: [] },
+      { name: 'King Knight 👑', color: 'b', type: 'N', desc: 'Losing this hidden piece ends the game (cannot promote)', moves: [[0,1],[0,3],[1,0],[1,4],[3,0],[3,4],[4,1],[4,3]], caps: [] },
+      { name: 'Promoted: Queen', color: 'w', type: 'Q', desc: 'Slides any distance orthogonally or diagonally', moves: [[0,2],[1,2],[3,2],[4,2],[2,0],[2,1],[2,3],[2,4],[0,0],[1,1],[3,3],[4,4],[0,4],[1,3],[3,1],[4,0]], caps: [] },
+      { name: 'Promoted: R / B', color: 'w', type: 'R', desc: 'Slides orthogonally (Rook) or diagonally (Bishop)', moves: [[0,2],[1,2],[3,2],[4,2],[2,0],[2,1],[2,3],[2,4]], caps: [] }
+    ] : [
       { name: '일반 나이트', color: 'w', type: 'N', desc: 'L자 도약 이동 · 반대편 끝 줄 도달 시 Q/R/B 승진 가능', moves: [[0,1],[0,3],[1,0],[1,4],[3,0],[3,4],[4,1],[4,3]], caps: [] },
       { name: '킹 나이트 👑', color: 'b', type: 'N', desc: '잡히면 즉시 패배하는 핵심 기물 (승진 불가)', moves: [[0,1],[0,3],[1,0],[1,4],[3,0],[3,4],[4,1],[4,3]], caps: [] },
       { name: '승진: 퀸', color: 'w', type: 'Q', desc: '승진 시 상하좌우 및 대각선 끝까지 이동', moves: [[0,2],[1,2],[3,2],[4,2],[2,0],[2,1],[2,3],[2,4],[0,0],[1,1],[3,3],[4,4],[0,4],[1,3],[3,1],[4,0]], caps: [] },
       { name: '승진: 룩 / 비숍', color: 'w', type: 'R', desc: '승진 시 직선(룩) 또는 대각선(비숍) 끝까지 이동', moves: [[0,2],[1,2],[3,2],[4,2],[2,0],[2,1],[2,3],[2,4]], caps: [] }
     ];
   }
+
   rules.forEach(rule => {
     const card = document.createElement('div'); card.className = 'rule-card';
     const pieceBadge = getRulePieceBadge(rule.color, rule.type);
@@ -1180,61 +1414,9 @@ function renderRules() {
     }
   });
 })();
-
-/* 
-// === 한국어 <-> 영어 자동 전환 스크립트 ===
-(function() {
-  let currentLang = 'en'; // itch.io 배포용이므로 기본값을 영어('en')로 설정
-
-  // 1. 게임 내 한국어 문구 -> 영어 문구 매핑 사전 (필요한 문구를 계속 추가하세요)
-  const dict = {
-    '백(White)의 차례입니다': "White's Turn",
-    '흑(Black)의 차례입니다': "Black's Turn",
-    '백(White)의 차례 (체크 상태!)': "White's Turn (Check!)",
-    '흑(Black)의 차례 (체크 상태!)': "Black's Turn (Check!)",
-    '체크메이트! 백(White) 승리!': 'Checkmate! White Wins!',
-    '체크메이트! 흑(Black) 승리!': 'Checkmate! Black Wins!',
-    '스테일메이트! 무승부입니다.': 'Stalemate! Draw.',
-    '게임 초기화': 'Reset Game',
-    '소리 켜짐': 'Sound On',
-    '소리 꺼짐': 'Sound Off',
-    '규칙 설명': 'How to Play'
-  };
-
-  // 역방향(영어 -> 한국어) 사전 자동 생성
-  const reverseDict = Object.fromEntries(Object.entries(dict).map(([k, v]) => [v, k]));
-
-  // 화면 내 텍스트 노드를 찾아 변환하는 함수
-  function applyLanguage(lang) {
-    const map = lang === 'en' ? dict : reverseDict;
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
-    let node;
-    while ((node = walker.nextNode())) {
-      const trimmed = node.nodeValue.trim();
-      if (map[trimmed]) {
-        node.nodeValue = node.nodeValue.replace(trimmed, map[trimmed]);
-      }
-    }
-    const btn = document.getElementById('lang-toggle');
-    if (btn) btn.innerText = lang === 'en' ? '🌐 한국어 (KR)' : '🌐 English (EN)';
-  }
-
-  // 상태 표시줄(#status)처럼 게임 진행 중 동적으로 바뀌는 문구도 즉시 번역
-  const observer = new MutationObserver(() => {
-    if (currentLang === 'en') applyLanguage('en');
-  });
-  observer.observe(document.body, { childList: true, subtree: true, characterData: true });
-
-  // 버튼 클릭 시 언어 전환
-  document.getElementById('lang-toggle').addEventListener('click', () => {
-    currentLang = currentLang === 'en' ? 'ko' : 'en';
-    applyLanguage(currentLang);
-  });
-
-  // 페이지 로드 시 영어로 초기화
-  window.addEventListener('DOMContentLoaded', () => applyLanguage('en'));
-})();
-*/
+ 
+ // 초기 실행 시 기본 언어(영어) 적용
+applyLanguage();
  
 </script>
 </body>
