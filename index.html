@@ -130,6 +130,50 @@
   .bgm-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #e67e22; cursor: pointer; border: 2px solid #fff; }
   .bgm-slider::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #e67e22; cursor: pointer; border: 2px solid #fff; }
   .bgm-vol-text { font-size: 12px; font-weight: bold; color: #ecf0f1; min-width: 34px; text-align: right; }
+
+/* 모바일 화면 UI 겹침 방지 및 스크롤 최적화 */
+  html, body {
+    height: auto;
+    min-height: 100%;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  @media (max-width: 768px) {
+    body {
+      justify-content: flex-start;
+      padding-top: 54px;
+      padding-bottom: 64px;
+    }
+
+    #global-lang-btn {
+      top: 10px !important;
+      right: 12px !important;
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+
+    .select-header h2 {
+      font-size: 22px;
+    }
+
+    .variant-grid {
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    .variant-card {
+      padding: 16px;
+    }
+
+    .bgm-widget {
+      bottom: 10px;
+      right: 50%;
+      transform: translateX(50%);
+      padding: 5px 12px;
+      background: rgba(26, 37, 47, 0.96);
+    }
+  }
  
 </style>
 </head>
