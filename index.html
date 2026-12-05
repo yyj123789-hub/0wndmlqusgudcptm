@@ -121,6 +121,16 @@
   .promo-choices { display: flex; gap: 10px; justify-content: center; }
   .promo-btn { width: 60px; height: 60px; font-size: 36px; background: #2c3e50; border: 2px solid #465c71; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
   .promo-btn:hover { background: #f39c12; transform: scale(1.08); }
+
+ /* 우측 하단 BGM 볼륨 슬라이드바 */
+  .bgm-widget { position: fixed; bottom: 14px; right: 16px; z-index: 95; display: flex; align-items: center; gap: 8px; background: rgba(26, 37, 47, 0.92); border: 2px solid #465c71; border-radius: 24px; padding: 6px 14px; box-shadow: 0 6px 18px rgba(0,0,0,0.45); transition: 0.2s; }
+  .bgm-widget:hover { border-color: #f39c12; }
+  .bgm-icon-btn { background: none; border: none; color: #f39c12; font-size: 16px; cursor: pointer; padding: 0; line-height: 1; }
+  .bgm-slider { -webkit-appearance: none; appearance: none; width: 88px; height: 5px; background: #465c71; border-radius: 3px; outline: none; cursor: pointer; }
+  .bgm-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #e67e22; cursor: pointer; border: 2px solid #fff; }
+  .bgm-slider::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #e67e22; cursor: pointer; border: 2px solid #fff; }
+  .bgm-vol-text { font-size: 12px; font-weight: bold; color: #ecf0f1; min-width: 34px; text-align: right; }
+ 
 </style>
 </head>
 <body>
@@ -264,7 +274,15 @@
     <div id="promo-choices" class="promo-choices"></div>
   </div>
 </div>
+ 
+<audio id="bgm-audio" src="bgm.mp3" loop preload="auto"></audio>
 
+<div class="bgm-widget" id="bgm-widget">
+  <button class="bgm-icon-btn" id="bgm-toggle-icon" onclick="toggleBgmMute()" title="BGM Mute/Unmute">🎵</button>
+  <input type="range" id="bgm-slider" class="bgm-slider" min="0" max="100" value="25" oninput="setBgmVolume(this.value)">
+  <span class="bgm-vol-text" id="bgm-vol-text">25%</span>
+</div>
+ 
 <script>
 const SYMBOLS = { w: { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙' }, b: { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' } };
 
@@ -528,9 +546,50 @@ function toggleSound() {
 
 function startGameFromTitle() {
   playSound('move');
+  startBGM();
   showScene('scene-select');
 }
 
+function startBGM() {
+  const audio = document.getElementById('bgm-audio');
+  if (!audio || !soundEnabled || bgmVolume <= 0) return;
+  audio.volume = bgmVolume;
+  if (audio.paused) {
+    audio.play().catch(() => {});
+  }
+}
+
+function setBgmVolume(val) {
+  const audio = document.getElementById('bgm-audio');
+  const num = parseInt(val, 10);
+  bgmVolume = num / 100;
+  if (num > 0) prevBgmVolume = bgmVolume;
+
+  document.getElementById('bgm-vol-text').innerText = `${num}%`;
+  document.getElementById('bgm-toggle-icon').innerText = num === 0 ? '🔇' : '🎵';
+
+  if (audio) {
+    audio.volume = bgmVolume;
+    if (num > 0 && soundEnabled && audio.paused) {
+      audio.play().catch(() => {});
+    } else if (num === 0) {
+      audio.pause();
+    }
+  }
+}
+
+function toggleBgmMute() {
+  const slider = document.getElementById('bgm-slider');
+  if (bgmVolume > 0) {
+    slider.value = 0;
+    setBgmVolume(0);
+  } else {
+    const restore = Math.round((prevBgmVolume || 0.25) * 100);
+    slider.value = restore;
+    setBgmVolume(restore);
+  }
+} 
+ 
 function showScene(id) {
   document.querySelectorAll('.scene').forEach(el => el.classList.remove('active'));
   document.getElementById(id).classList.add('active');
