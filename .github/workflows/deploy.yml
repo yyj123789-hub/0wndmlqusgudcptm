@@ -11,11 +11,15 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Push to itch.io via butler
-        uses: josephbmanley/butler-publish-itchio-action@v1
+      - name: Install itch.io butler
+        run: |
+          curl -L -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip butler.zip
+          chmod +x butler
+          sudo mv butler /usr/local/bin/
+
+      - name: Push to itch.io
         env:
-          BUTLER_CREDENTIALS: ${{ secrets.BUTLER_API_KEY }}
-          CHANNEL: html5
-          ITCH_GAME: https://yyj123789-hub.itch.io/variant-chess-arcade   # itch.io에서 생성한 프로젝트 URL 뒷부분
-          ITCH_USER: yyj123789-hub/         # 본인의 itch.io Username
-          PACKAGE: .
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          butler push . yyj123789-hub/variant-chess-arcade:html5
