@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>변형 체스 아케이드</title>
+<title>Variant Chess Arcade</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -41,8 +41,8 @@
 
   /* Scene 3: 인게임 화면 */
   .top-nav { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 940px; margin-bottom: 8px; gap: 8px; flex-wrap: wrap; }
-  .back-btn, .sound-btn { padding: 7px 13px; font-size: 13.5px; font-weight: bold; background: #34495e; color: #ecf0f1; border: 2px solid #465c71; border-radius: 6px; cursor: pointer; }
-  .back-btn:hover, .sound-btn:hover { border-color: #f39c12; }
+  .back-btn, .sound-btn, .lang-btn { padding: 7px 13px; font-size: 13.5px; font-weight: bold; background: #34495e; color: #ecf0f1; border: 2px solid #465c71; border-radius: 6px; cursor: pointer; }
+  .back-btn:hover, .sound-btn:hover, .lang-btn:hover { border-color: #f39c12; }
   .current-variant-title { font-size: 18px; font-weight: bold; color: #f39c12; text-align: center; }
 
   .main-container { display: flex; flex-direction: row; align-items: flex-start; justify-content: center; gap: 24px; flex-wrap: wrap; width: 100%; }
@@ -64,7 +64,6 @@
 
   #status { font-size: 17px; font-weight: bold; margin: 4px 0 10px 0; padding: 9px 20px; background: #34495e; border-radius: 8px; min-width: 300px; text-align: center; border: 1px solid #465c71; }
 
-  /* 반응형 체스판 */
   :root { --sq-size: min(52px, 10.5vw); --rot-sq-size: min(50px, 7.6vw); }
   .board-wrapper { width: calc(var(--sq-size) * 8 + 20px); height: calc(var(--sq-size) * 8 + 20px); display: flex; align-items: center; justify-content: center; }
   .board-wrapper.rotated-wrapper { width: calc(var(--rot-sq-size) * 8 * 1.42); height: calc(var(--rot-sq-size) * 8 * 1.42); }
@@ -90,7 +89,6 @@
   .king-knight-badge { position: absolute; top: 1px; right: 2px; font-size: 11px; z-index: 4; pointer-events: none; }
   #board.rotated .king-knight-badge { transform: rotate(45deg); }
 
-  /* 하단 액션 버튼 */
   .bottom-controls { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
   .action-btn { padding: 9px 15px; font-size: 13.5px; cursor: pointer; background: #34495e; color: #ecf0f1; border: 2px solid #465c71; border-radius: 8px; font-weight: bold; transition: 0.2s; }
   .action-btn:hover:not(:disabled) { border-color: #3498db; background: #2c3e50; }
@@ -98,7 +96,6 @@
   .rules-toggle-btn { padding: 9px 16px; font-size: 13.5px; cursor: pointer; background: #34495e; color: #f39c12; border: 2px solid #f39c12; border-radius: 8px; font-weight: bold; transition: 0.2s; }
   .rules-toggle-btn:hover, .rules-toggle-btn.active { background: #f39c12; color: #1a252f; }
 
-  /* 규칙 패널 */
   .rules-panel { display: none; background: #34495e; border: 3px solid #1a252f; border-radius: 12px; padding: 16px; width: 340px; max-width: 95vw; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
   .rules-panel.open { display: block; animation: fadeIn 0.2s ease-out; }
   .rules-panel h2 { margin: 0 0 10px 0; font-size: 16.5px; text-align: center; color: #f39c12; border-bottom: 1px solid #465c71; padding-bottom: 8px; }
@@ -118,7 +115,6 @@
   .rule-desc { font-size: 10.5px; color: #bdc3c7; text-align: center; line-height: 1.3; word-break: keep-all; }
   .special-rule-note { margin-top: 10px; padding: 9px; background: #2c3e50; border-radius: 8px; font-size: 11.5px; color: #ecf0f1; line-height: 1.45; border-left: 4px solid #f39c12; }
 
-  /* 승진 선택 모달 */
   .promo-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.75); z-index: 100; align-items: center; justify-content: center; }
   .promo-box { background: #34495e; border: 3px solid #f39c12; border-radius: 12px; padding: 20px 26px; text-align: center; }
   .promo-box h3 { margin: 0 0 14px 0; font-size: 17px; color: #f39c12; }
@@ -128,21 +124,13 @@
 </style>
 </head>
 <body>
-<!-- 전역 언어 전환 버튼 (타이틀 & 선택 화면 우측 상단) -->
+
 <button id="global-lang-btn" class="lang-btn" style="position:fixed; top:14px; right:16px; z-index:90;" onclick="toggleLanguage()">🌐 한국어</button>
-
-<audio id="bgm" src="tunetank-christmas-jazz-christmas-holiday-347485.mp3" loop preload="auto"></audio>
-
-<div id="bgm-control" style="position: fixed; bottom: 16px; right: 16px; background: rgba(26, 37, 47, 0.88); color: #ecf0f1; padding: 8px 14px; border-radius: 20px; display: flex; align-items: center; gap: 8px; z-index: 9999; box-shadow: 0 4px 12px rgba(0,0,0,0.35); font-size: 13px; border: 1px solid rgba(255,255,255,0.15);">
-  <span id="bgm-icon" style="cursor: pointer;" title="음소거 토글">🎵</span>
-  <input type="range" id="bgm-slider" min="0" max="1" step="0.01" value="0.25" style="width: 85px; cursor: pointer; accent-color: #e67e22;">
-  <span id="bgm-percent" style="min-width: 32px; text-align: right;">25%</span>
-</div>
 
 <!-- Scene 1: 타이틀 -->
 <div id="scene-title" class="scene active">
   <div class="title-box">
-    <div class="title-icons" id="title-piece-icons">
+    <div class="title-icons">
       <img src="wK.png" alt="K" onerror="this.outerHTML='<span>♔</span>'">
       <img src="wQ.png" alt="Q" onerror="this.outerHTML='<span>♕</span>'">
       <img src="wR.png" alt="R" onerror="this.outerHTML='<span>♖</span>'">
@@ -276,7 +264,7 @@
     <div id="promo-choices" class="promo-choices"></div>
   </div>
 </div>
- 
+
 <script>
 const SYMBOLS = { w: { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙' }, b: { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' } };
 
@@ -287,7 +275,7 @@ const CUSTOM_SPRITES = {
 
 const PIECE_VALUES = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 20000 };
 
-let currentLang = 'en'; // 기본 모드: 영어 ('en' | 'ko')
+let currentLang = 'en';
 
 const I18N = {
   en: {
@@ -444,6 +432,19 @@ const I18N = {
   }
 };
 
+let currentVariant = 'v1';
+let gameMode = 'ai';
+let board = [], turn = 'w', selectedSq = null, validMoves = [], movedFlags = {}, gameOver = false, aiThinking = false;
+let setupPhase = 'none', secretKings = { w: null, b: null };
+let moveHistory = [], undoLeft = 2, hintLeft = 2, hintMove = null;
+let soundEnabled = true, audioCtx = null;
+let peer = null, conn = null, myOnlineColor = null, currentRoomCode = '';
+
+const coordToRC = (s) => ({ r: 8 - parseInt(s.slice(1), 10), c: s.charCodeAt(0) - 97 });
+const rcToCoord = (r, c) => String.fromCharCode(97 + c) + (8 - r);
+const inBounds = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+const cloneBoard = (b) => b.map(row => row.map(cell => cell ? { ...cell } : null));
+
 function toggleLanguage() {
   currentLang = currentLang === 'en' ? 'ko' : 'en';
   playSound('move');
@@ -454,8 +455,6 @@ function applyLanguage() {
   const t = I18N[currentLang];
   document.getElementById('global-lang-btn').innerText = t.langBtn;
   document.getElementById('btn-lang').innerText = t.langBtn;
-
-  // Scene 1 & 2
   document.getElementById('title-heading').innerText = t.titleHeading;
   document.getElementById('title-desc').innerHTML = t.titleDesc;
   document.getElementById('select-heading').innerText = t.selectHeading;
@@ -467,7 +466,6 @@ function applyLanguage() {
     document.getElementById(`${v}-play-btn`).innerText = t.playBtn;
   });
 
-  // Scene 3 상단 및 컨트롤
   document.getElementById('btn-back').innerText = t.backBtn;
   document.getElementById('current-variant-title').innerText = t.variants[currentVariant].badge;
   document.getElementById('btn-sound').innerText = soundEnabled ? t.soundOn : t.soundOff;
@@ -478,7 +476,6 @@ function applyLanguage() {
   document.getElementById('opt-normal').innerText = t.diffNormal;
   document.getElementById('opt-hard').innerText = t.diffHard;
   document.getElementById('btn-reset').innerText = t.resetBtn;
-
   document.getElementById('btn-create-room').innerText = t.createRoom;
   document.getElementById('room-code-input').placeholder = t.roomPlaceholder;
   document.getElementById('btn-join-room').innerText = t.joinRoom;
@@ -494,21 +491,6 @@ function applyLanguage() {
   renderRules();
 }
 
-let currentVariant = 'v1';
-let gameMode = 'ai';
-let board = [], turn = 'w', selectedSq = null, validMoves = [], movedFlags = {}, gameOver = false, aiThinking = false;
-let setupPhase = 'none', secretKings = { w: null, b: null };
-
-let moveHistory = [], undoLeft = 2, hintLeft = 2, hintMove = null;
-let soundEnabled = true, audioCtx = null;
-
-let peer = null, conn = null, myOnlineColor = null, currentRoomCode = '';
-
-const coordToRC = (s) => ({ r: 8 - parseInt(s.slice(1), 10), c: s.charCodeAt(0) - 97 });
-const rcToCoord = (r, c) => String.fromCharCode(97 + c) + (8 - r);
-const inBounds = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
-const cloneBoard = (b) => b.map(row => row.map(cell => cell ? { ...cell } : null));
-
 function playSound(type) {
   if (!soundEnabled) return;
   try {
@@ -518,33 +500,21 @@ function playSound(type) {
     const gain = audioCtx.createGain();
     osc.connect(gain); gain.connect(audioCtx.destination);
     const now = audioCtx.currentTime;
-
     if (type === 'move') {
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(260, now);
-      osc.frequency.exponentialRampToValueAtTime(140, now + 0.09);
-      gain.gain.setValueAtTime(0.22, now);
-      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(260, now); osc.frequency.exponentialRampToValueAtTime(140, now + 0.09);
+      gain.gain.setValueAtTime(0.22, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
       osc.start(now); osc.stop(now + 0.09);
     } else if (type === 'capture') {
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(190, now);
-      osc.frequency.exponentialRampToValueAtTime(75, now + 0.14);
-      gain.gain.setValueAtTime(0.28, now);
-      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
+      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(190, now); osc.frequency.exponentialRampToValueAtTime(75, now + 0.14);
+      gain.gain.setValueAtTime(0.28, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
       osc.start(now); osc.stop(now + 0.14);
     } else if (type === 'check') {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(520, now);
-      osc.frequency.setValueAtTime(660, now + 0.08);
-      gain.gain.setValueAtTime(0.25, now);
-      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+      osc.type = 'sine'; osc.frequency.setValueAtTime(520, now); osc.frequency.setValueAtTime(660, now + 0.08);
+      gain.gain.setValueAtTime(0.25, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
       osc.start(now); osc.stop(now + 0.22);
     } else if (type === 'win') {
-      osc.type = 'triangle';
-      [523, 659, 784, 1046].forEach((freq, i) => osc.frequency.setValueAtTime(freq, now + i * 0.09));
-      gain.gain.setValueAtTime(0.25, now);
-      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
+      osc.type = 'triangle'; [523, 659, 784, 1046].forEach((f, i) => osc.frequency.setValueAtTime(f, now + i * 0.09));
+      gain.gain.setValueAtTime(0.25, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
       osc.start(now); osc.stop(now + 0.45);
     }
   } catch (e) {}
@@ -552,7 +522,7 @@ function playSound(type) {
 
 function toggleSound() {
   soundEnabled = !soundEnabled;
-  document.getElementById('btn-sound').innerText = soundEnabled ? '🔊 소리 켜짐' : '🔇 소리 꺼짐';
+  applyLanguage();
   if (soundEnabled) playSound('move');
 }
 
@@ -564,7 +534,6 @@ function startGameFromTitle() {
 function showScene(id) {
   document.querySelectorAll('.scene').forEach(el => el.classList.remove('active'));
   document.getElementById(id).classList.add('active');
-  // 인게임 화면에서는 상단 바 내부 버튼을 쓰고, 타이틀/선택 화면에서는 우측 상단 전역 버튼을 표시
   document.getElementById('global-lang-btn').style.display = (id === 'scene-game') ? 'none' : 'inline-block';
 }
 
@@ -575,12 +544,11 @@ function selectVariant(v) {
   const bd = document.getElementById('board');
   if (v === 'v1') { bw.classList.add('rotated-wrapper'); bd.classList.add('rotated'); }
   else { bw.classList.remove('rotated-wrapper'); bd.classList.remove('rotated'); }
-
   applyLanguage();
   showScene('scene-game');
   initGame();
 }
- 
+
 function backToSelect() {
   cleanupPeer();
   showScene('scene-select');
@@ -591,7 +559,7 @@ function toggleRules() {
   const btn = document.getElementById('btn-rules');
   const isOpen = panel.classList.toggle('open');
   btn.classList.toggle('active', isOpen);
-  btn.innerText = isOpen ? '✖ 체스 규칙 닫기' : '📜 체스 규칙 보기';
+  btn.innerText = isOpen ? I18N[currentLang].rulesHide : I18N[currentLang].rulesShow;
   if (isOpen && window.innerWidth < 980) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
@@ -611,44 +579,44 @@ function cleanupPeer() {
   if (peer) { peer.destroy(); peer = null; }
   myOnlineColor = null; currentRoomCode = '';
   document.getElementById('copy-code-btn').style.display = 'none';
-  document.getElementById('online-info').innerText = '방을 만들거나 상대방의 방 코드를 입력하세요.';
+  document.getElementById('online-info').innerText = I18N[currentLang].onlineDefault;
 }
 
 function createRoom() {
   cleanupPeer();
   const code = 'CHESS-' + Math.floor(1000 + Math.random() * 9000);
   currentRoomCode = code; myOnlineColor = 'w';
-  document.getElementById('online-info').innerText = `방 생성 중... (${code})`;
+  document.getElementById('online-info').innerText = `Creating room... (${code})`;
   peer = new Peer(code);
   peer.on('open', () => {
-    document.getElementById('online-info').innerText = `방 코드: [ ${code} ] — 상대방 접속 대기 중...`;
+    document.getElementById('online-info').innerText = `Room Code: [ ${code} ] — Waiting for opponent...`;
     document.getElementById('copy-code-btn').style.display = 'inline-block';
     initGame();
   });
   peer.on('connection', (connection) => {
     conn = connection; setupConnectionHandlers();
-    document.getElementById('online-info').innerText = `✅ 연결 완료! 당신은 [백(White)]입니다.`;
+    document.getElementById('online-info').innerText = `✅ Connected! You are [White].`;
     conn.send({ type: 'syncVariant', variant: currentVariant });
     initGame();
   });
-  peer.on('error', (err) => { document.getElementById('online-info').innerText = `연결 오류: ${err.type}`; });
+  peer.on('error', (err) => { document.getElementById('online-info').innerText = `Error: ${err.type}`; });
 }
 
 function joinRoom() {
   const raw = document.getElementById('room-code-input').value.trim().toUpperCase();
-  if (!raw) { alert('상대방의 방 코드를 입력하세요.'); return; }
+  if (!raw) return;
   const code = raw.startsWith('CHESS-') ? raw : 'CHESS-' + raw;
   cleanupPeer(); myOnlineColor = 'b';
-  document.getElementById('online-info').innerText = `[ ${code} ] 방에 접속 중...`;
+  document.getElementById('online-info').innerText = `Joining [ ${code} ]...`;
   peer = new Peer();
   peer.on('open', () => { conn = peer.connect(code); setupConnectionHandlers(); });
-  peer.on('error', (err) => { document.getElementById('online-info').innerText = `접속 실패 (${err.type})`; });
+  peer.on('error', (err) => { document.getElementById('online-info').innerText = `Failed (${err.type})`; });
 }
 
 function setupConnectionHandlers() {
   conn.on('open', () => {
     if (myOnlineColor === 'b') {
-      document.getElementById('online-info').innerText = `✅ 연결 완료! 당신은 [흑(Black)]입니다.`;
+      document.getElementById('online-info').innerText = `✅ Connected! You are [Black].`;
       initGame();
     }
   });
@@ -658,13 +626,12 @@ function setupConnectionHandlers() {
     else if (data.type === 'pickKing') receiveRemoteKingPick(data.color, data.r, data.c);
     else if (data.type === 'reset') initGame();
   });
-  conn.on('close', () => { document.getElementById('online-info').innerText = '⚠️ 상대방과 연결이 끊어졌습니다.'; conn = null; });
+  conn.on('close', () => { document.getElementById('online-info').innerText = '⚠️ Opponent disconnected.'; conn = null; });
 }
 
 function copyRoomCode() {
   if (!currentRoomCode) return;
   navigator.clipboard.writeText(currentRoomCode);
-  alert(`방 코드 [${currentRoomCode}]가 복사되었습니다!`);
 }
 
 function requestReset() {
@@ -691,10 +658,7 @@ function undoMove() {
   let prev = null;
   for (let i = 0; i < steps; i++) prev = moveHistory.pop();
   if (!prev) return;
-
-  board = prev.board;
-  turn = prev.turn;
-  movedFlags = prev.movedFlags;
+  board = prev.board; turn = prev.turn; movedFlags = prev.movedFlags;
   gameOver = false; selectedSq = null; validMoves = []; hintMove = null;
   undoLeft--;
   playSound('move');
@@ -705,7 +669,6 @@ function showAIHint() {
   if (hintLeft <= 0 || gameOver || aiThinking || setupPhase !== 'none') return;
   const moves = getAllLegalMovesForBoard(board, turn);
   if (moves.length === 0) return;
-
   const isMax = (turn === 'b');
   let best = moves[0], bestVal = isMax ? -Infinity : Infinity;
   for (const item of moves) {
@@ -715,8 +678,7 @@ function showAIHint() {
   hintMove = { fr: best.fr, fc: best.fc, toR: best.move.toR, toC: best.move.toC };
   hintLeft--;
   playSound('check');
-  renderBoard();
-  updateHelperButtons();
+  renderBoard(); updateHelperButtons();
 }
 
 function initGame() {
@@ -776,7 +738,7 @@ function getPseudoMoves(b, r, c, checkCastle = true) {
   const diag = [{r:-1,c:-1},{r:-1,c:1},{r:1,c:-1},{r:1,c:1}];
   const jumps = [{r:-2,c:-1},{r:-2,c:1},{r:-1,c:-2},{r:-1,c:2},{r:1,c:-2},{r:1,c:2},{r:2,c:-1},{r:2,c:1}];
 
- if (currentVariant === 'vB' && p.type === 'N') {
+  if (currentVariant === 'vB' && p.type === 'N') {
     for (const j of jumps) {
       const nr = r + j.r, nc = c + j.c;
       if (inBounds(nr, nc)) {
@@ -904,7 +866,6 @@ function execMove(b, fr, fc, m, promoType = 'Q') {
   } else if (currentVariant === 'vA' && p.type === 'P' && m.absorbType) {
     nb[m.toR][m.toC].type = m.absorbType;
   } else if (currentVariant === 'vB' && p.type === 'N' && !p.isKingKnight) {
-    // 킹 올 나이트 체스: 일반 나이트가 반대편 끝 행(백: r=0, 흑: r=7) 도착 시 프로모션
     if ((p.color === 'w' && m.toR === 0) || (p.color === 'b' && m.toR === 7)) {
       nb[m.toR][m.toC].type = promoType;
     }
@@ -952,7 +913,7 @@ function handleKingKnightPick(r, c) {
     } else if (gameMode === 'online') {
       setupPhase = secretKings.b ? 'none' : 'b_pick';
     } else {
-      alert('백(White)의 킹 나이트 지정 완료! 화면을 넘겨 흑(Black)의 킹 나이트를 지정하세요.');
+      alert(I18N[currentLang].pickAlertBlack);
       setupPhase = 'b_pick';
     }
   } else if (setupPhase === 'b_pick') {
@@ -980,8 +941,7 @@ function finishTurnAfterMove(hadCapture) {
 
   if (!gameOver && setupPhase === 'none' && gameMode === 'ai' && turn === 'b') {
     aiThinking = true;
-    document.getElementById('status').innerText = '🤖 컴퓨터(흑)가 수를 고민 중...';
-    updateHelperButtons();
+    updateStatus();
     setTimeout(makeAIMove, 260);
   }
 }
@@ -1024,35 +984,6 @@ function applyMoveAndAdvance(fr, fc, move, promoType = 'Q', isRemote = false) {
     showPromotionModal(p.color, fr, fc, move);
     return;
   }
-
-  moveHistory.push({ board: cloneBoard(board), turn, movedFlags: { ...movedFlags } });
-
-  if (p.type === 'K') movedFlags[p.color === 'w' ? 'wK' : 'bK'] = true;
-  else if (p.type === 'R') {
-    if (currentVariant === 'v1') {
-      if (fr === 6 && fc === 0) movedFlags.wR_a2 = true;
-      if (fr === 7 && fc === 1) movedFlags.wR_b1 = true;
-      if (fr === 0 && fc === 6) movedFlags.bR_g8 = true;
-      if (fr === 1 && fc === 7) movedFlags.bR_h7 = true;
-    } else if (currentVariant === 'vA') {
-      if (fr === 6 && fc === 0) movedFlags.wR_a2 = true;
-      if (fr === 6 && fc === 7) movedFlags.wR_h2 = true;
-      if (fr === 1 && fc === 0) movedFlags.bR_a7 = true;
-      if (fr === 1 && fc === 7) movedFlags.bR_h7 = true;
-    }
-  }
-  if (move.castleSwap) {
-    if (p.color === 'w') { if (move.toR === 6 && move.toC === 0) movedFlags.wR_a2 = true; if (move.toR === 7 && move.toC === 1) movedFlags.wR_b1 = true; }
-    else { if (move.toR === 0 && move.toC === 6) movedFlags.bR_g8 = true; if (move.toR === 1 && move.toC === 7) movedFlags.bR_h7 = true; }
-  }
-
-  if (!isRemote && gameMode === 'online' && conn && conn.open) {
-    conn.send({ type: 'move', fr, fc, move, promoType });
-  }
-
-  board = execMove(board, fr, fc, move, promoType);
-  finishTurnAfterMove(move.captures.length > 0);
-}
 
   moveHistory.push({ board: cloneBoard(board), turn, movedFlags: { ...movedFlags } });
 
@@ -1144,7 +1075,7 @@ function onSquareClick(r, c) {
   if (setupPhase !== 'none') { handleKingKnightPick(r, c); return; }
   if (gameMode === 'ai' && turn === 'b') return;
   if (gameMode === 'online') {
-    if (!conn || !conn.open) { alert('먼저 온라인 방을 만들거나 참가해 연결하세요.'); return; }
+    if (!conn || !conn.open) return;
     if (turn !== myOnlineColor) return;
   }
 
@@ -1348,76 +1279,7 @@ function renderRules() {
   });
 }
 
-// === BGM 볼륨 슬라이더 및 기존 소리 버튼 통합 제어 ===
-(function() {
-  const bgm = document.getElementById('bgm');
-  const slider = document.getElementById('bgm-slider');
-  const percentText = document.getElementById('bgm-percent');
-  const bgmIcon = document.getElementById('bgm-icon');
-  if (!bgm || !slider) return;
-
-  let savedVolume = 0.25;
-  let globalMuted = false;
-  bgm.volume = savedVolume;
-
-  // 첫 클릭 시 BGM 자동 재생
-  const startBgmOnce = () => {
-    if (!globalMuted && bgm.volume > 0 && bgm.paused) {
-      bgm.play().catch(() => {});
-    }
-    document.removeEventListener('click', startBgmOnce);
-  };
-  document.addEventListener('click', startBgmOnce);
-
-  // 슬라이더 조작 시 실시간 볼륨 반영
-  slider.addEventListener('input', (e) => {
-    const val = parseFloat(e.target.value);
-    bgm.volume = val;
-    percentText.innerText = Math.round(val * 100) + '%';
-
-    if (val === 0) {
-      bgmIcon.innerText = '🔇';
-      bgm.pause();
-    } else {
-      savedVolume = val;
-      bgmIcon.innerText = '🎵';
-      if (!globalMuted && bgm.paused) bgm.play().catch(() => {});
-    }
-  });
-
-  // 슬라이더 옆 🎵 아이콘 클릭 시 BGM만 단독 음소거/해제
-  bgmIcon.addEventListener('click', () => {
-    if (bgm.volume > 0) {
-      slider.value = 0;
-      slider.dispatchEvent(new Event('input'));
-    } else {
-      slider.value = savedVolume > 0 ? savedVolume : 0.25;
-      slider.dispatchEvent(new Event('input'));
-    }
-  });
-
-  // 기존 게임 내 '소리 켜짐/꺼짐' 버튼과도 연동
-  document.addEventListener('click', (e) => {
-    const btn = e.target.closest('button');
-    if (!btn) return;
-    const text = btn.innerText || '';
-    if (text.includes('소리 켜짐') || text.includes('소리 꺼짐') || text.includes('🔊') || text.includes('🔇')) {
-      setTimeout(() => {
-        if (btn.innerText.includes('꺼짐') || btn.innerText.includes('🔇')) {
-          globalMuted = true;
-          bgm.pause();
-        } else {
-          globalMuted = false;
-          if (bgm.volume > 0) bgm.play().catch(() => {});
-        }
-      }, 10);
-    }
-  });
-})();
- 
- // 초기 실행 시 기본 언어(영어) 적용
 applyLanguage();
- 
 </script>
 </body>
 </html>
