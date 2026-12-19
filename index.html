@@ -166,12 +166,21 @@
       padding: 16px;
     }
 
-    .bgm-widget {
-      bottom: 10px;
-      right: 50%;
-      transform: translateX(50%);
-      padding: 5px 12px;
-      background: rgba(26, 37, 47, 0.96);
+/* BGM 위젯이 다른 버튼 클릭을 가로막지 않도록 처리 */
+  .bgm-widget {
+    pointer-events: auto;
+    z-index: 40;
+  }
+
+  .start-btn {
+    position: relative;
+    z-index: 50;
+  }
+
+  @media (max-width: 768px) {
+    .title-box {
+      padding: 32px 20px;
+      margin-bottom: 70px; /* 하단 BGM 위젯과 충분한 간격 확보 */
     }
   }
  
@@ -589,9 +598,11 @@ function toggleSound() {
 }
 
 function startGameFromTitle() {
-  playSound('move');
-  startBGM();
-  showScene('scene-select');
+  showScene('scene-select'); // 화면 전환을 가장 먼저 실행
+  try {
+    playSound('move');
+    startBGM();
+  } catch (e) {}
 }
 
 function startBGM() {
