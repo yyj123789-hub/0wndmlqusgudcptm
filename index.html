@@ -183,6 +183,105 @@
       margin-bottom: 70px; /* 하단 BGM 위젯과 충분한 간격 확보 */
     }
   }
+
+  /* ===== 휴대폰 세로형(Portrait) 전용 최적화 ===== */
+  @media (max-width: 768px) {
+    /* 1. 체스판 크기를 휴대폰 가로폭에 맞춰 최대로 확대 */
+    :root {
+      --sq-size: calc((100vw - 36px) / 8);
+      --rot-sq-size: calc((100vw - 24px) / 11.4);
+    }
+
+    body {
+      justify-content: flex-start;
+      padding: 48px 0 74px 0; /* 상단 언어 버튼, 하단 BGM 바 여백 확보 */
+    }
+
+    .scene {
+      padding: 8px 6px;
+    }
+
+    /* 2. 상단 네비게이션 및 컨트롤 버튼 간격 축소 */
+    .top-nav {
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .current-variant-title {
+      width: 100%;
+      font-size: 16px;
+      order: -1; /* 모드 제목을 맨 위로 배치 */
+      margin-bottom: 2px;
+    }
+
+    .controls {
+      gap: 4px;
+    }
+
+    .mode-btn, .diff-select, .reset-btn {
+      padding: 6px 8px;
+      font-size: 12px;
+    }
+
+    /* 3. 상태 표시줄 가로폭 최적화 */
+    #status {
+      min-width: unset;
+      width: 96%;
+      font-size: 14.5px;
+      padding: 8px 10px;
+      margin: 4px 0 8px 0;
+    }
+
+    /* 4. 체스판과 우측 규칙 패널을 세로(위·아래)로 배치 */
+    .main-container {
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .board-wrapper {
+      width: calc(var(--sq-size) * 8 + 10px);
+      height: calc(var(--sq-size) * 8 + 10px);
+    }
+
+    .board-wrapper.rotated-wrapper {
+      width: calc(var(--rot-sq-size) * 8 * 1.42);
+      height: calc(var(--rot-sq-size) * 8 * 1.42);
+    }
+
+    /* 5. 하단 무르기·힌트·규칙 버튼 정리 */
+    .bottom-controls {
+      width: 100%;
+      gap: 6px;
+    }
+
+    .action-btn, .rules-toggle-btn {
+      padding: 8px 11px;
+      font-size: 12.5px;
+    }
+
+    /* 6. 규칙 패널을 화면 폭에 맞추고 스크롤 시 깔끔하게 표시 */
+    .rules-panel {
+      width: 96%;
+      max-width: 420px;
+      padding: 12px;
+    }
+
+    .rule-grid {
+      grid-template-columns: 1fr 1fr; /* 모바일에서도 미니 그리드 2열 유지 */
+      gap: 6px;
+    }
+
+    /* 7. 모바일 하단 BGM 위젯 중앙 정렬 및 간섭 방지 */
+    .bgm-widget {
+      bottom: 8px;
+      right: 50%;
+      transform: translateX(50%);
+      padding: 4px 12px;
+      z-index: 40;
+    }
+  }
  
 </style>
 </head>
